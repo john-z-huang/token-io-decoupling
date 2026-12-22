@@ -1,56 +1,33 @@
 # Token I/O Decoupling
 
-[English](README.md) | [简体中文](README_zh_cn.md)
+这是一套面向 Code Agent 的中文 Skill 指令。它把任务判断、执行和验证分开，让每个步骤只读取必要的上下文，交接时保留能复核结论的证据。
 
-`token-io-decoupling` is an Agent orchestration Skill that separates high-value semantic decisions from high-volume state consumption and output materialization.
+## 项目迁移说明
 
-It maintains the **Coding** workflow for repository and development work. Multimodal material is retained only as standalone reference content, not as an executable workflow. Start with [Skill entry](docs/skill/SKILL.md); it routes each task to the references required for its current stage.
+原有 MCP Server 的 **Workflow 部分已整体废弃**。具有实际价值的独立 MCP Server 工具方法已迁移到 [dev-toolkits 项目的 MCP Server](https://github.com/john-z-huang/dev-toolkits)。旧工作流接口已停止维护，不需要为它们寻找同名替代方法。
 
-## Install the Skill separately
+当前项目只提供 Skill 指令。Code Agent 直接阅读相关章节，结合用户授权、项目事实和验证结果，自行决定执行路线、分工及后续动作。本仓库不再发布 CLI 或 MCP Server，使用 Skill 无需安装 Dev Toolkits、配置 API 密钥或启动本地服务。
 
-Keep this development checkout outside user Skill directories. After installing the built CLI (see the MCP setup guide), run:
+## 使用方法
 
-```bash
-token-io-decoupling skills install
-token-io-decoupling skills update
-```
+1. 在仓库内直接让 Agent 阅读 [SKILL.md](docs/skills/token-io-decoupling/SKILL.md)。如需在其他项目中使用，把[完整 Skill 目录](docs/skills/token-io-decoupling/)复制到宿主的 Skill 目录下，目标文件夹以原有入口名 `token-io-decoupling-skill` 命名。保留内部相对路径，确保入口位于 `token-io-decoupling-skill/SKILL.md`。
+2. 说明目标、允许修改的范围、能否委派以及验收条件。Agent 从 [Coding 工作流](docs/skills/token-io-decoupling/references/workflows/coding.md) 选择适用路线，按需读取引用的章节。
+3. 要求 Agent 返回变更、证据、未验证项和剩余风险。会话内记录足以跟踪一般任务。保存外部计划或项目笔记需要用户明确要求和授权。
 
-The default destination is `~/.agents/skills/token-io-decoupling-skill`; `--name NEW-NAME` selects another lower-case hyphenated name. The old name `token-io-decoupling` is always refused. The installer never modifies or deletes the old checkout, refuses symlink paths and existing unknown directories, and updates only an unchanged installation it owns. Preserve local edits elsewhere before updating. A failed update restores the previous installation when publication fails; an interrupted process may leave a lock or staging directory, which should be inspected before manual recovery.
+例如，可以把下面的任务交给 Agent。
 
-Skill sources live in [docs/skill](docs/skill/SKILL.md). Wheels and source distributions carry an independent snapshot including bilingual workflows, references and supporting docs/scripts. Installation uses that snapshot without reading or cloning a checkout; source edits take effect only after rebuilding/reinstalling the CLI and explicitly updating the Skill. Installed `_project/` resources are generated supporting snapshots, not additional source owners. MCP registration remains a separate `setup codex` action.
+> 只分析两次并发写入为何覆盖彼此。使用单代理模式，给出调用路径、能复现问题的最小输入和建议验证步骤。不要改文件。
 
-For legacy coexistence, use the new Skill name in requests. Existing sessions may retain old instructions: after preserving and relocating your old development checkout, manually disable its old Skill discovery entry through your existing configuration, then start a fresh session using the new name. The installer does not remove the old project or automatically resolve duplicate discovery. Do not install a checkout itself into a Skill directory again.
+如果随后授权修复，Agent 需要依据最新代码重新验证。已有分析可以复用，旧版本的通过记录不能证明新实现正确。
 
-## MCP support and document-only use
+## 阅读导航
 
-This project's MCP Server is developed only for local Codex CLI. Local ChatGPT Work uses it through local Codex CLI. Other Code Agents, cloud ChatGPT chats, and remote ChatGPT Work do not directly support this server. They can use it only by installing Codex CLI in their own environment and following this project's instructions to install the server for that CLI; this does not add support for those hosts or Agents. Codex CLI calls these tools without a runtime-environment judgment step; actual capability, identity, permission, and guard checks still apply. See the [MCP client boundary](mcp/AGENTS.md).
+| 要解决的问题 | 入口 |
+| --- | --- |
+| 如何分配上下文、执行与验证职责 | [工作流结构](docs/skills/token-io-decoupling/SKILL.md#工作流结构) |
+| 两条路线如何组合模块，中断后从哪里继续 | [七步路线与八个模块](docs/skills/token-io-decoupling/references/coding/layer-04-workflows/README.md) |
+| 不委派时怎样执行和验证 | [单代理路线](docs/skills/token-io-decoupling/references/coding/layer-04-workflows/coding-single-agent.md) |
+| 获准委派后如何分工和交接 | [多代理路线](docs/skills/token-io-decoupling/references/coding/layer-04-workflows/coding-multi-agent.md) |
+| 如何维护中文文档及运行校验 | [文档语言](AGENTS.md#文档语言) · [本地校验](AGENTS.md#必需验证) |
 
-Other Code Agents may use the Skill through its documents without this MCP Server. The project will continue maintaining instructions compatible with other Code Agents alongside Codex CLI support; MCP Server development remains focused on Codex CLI.
-
-## Install the MCP servers in Codex
-
-With `uv`, Bash 3.2 or later, and the Codex CLI available, run this command from the repository root:
-
-```sh
-bash scripts/install-codex-mcp.sh
-```
-
-Standard installation uses local Codex CLI stdio without a privileged host service, inherited host descriptor or external identity provider. State calls use Codex thread metadata and existing allocations while enforcing paths, roles and authorization; this is not independent process authentication or OS isolation. See [local session context](mcp/CODEX_CALLER_CONTEXT.md).
-
-The installer does not bind a Memory project or install Serena. Start Codex from the target project root; that MCP process reads only files under `<working directory>/.serena/memories/`. It does not search parent or sibling projects. The directory and requested file must already exist; missing paths return a non-success result without creating files or directories.
-
-The [installer](scripts/install-codex-mcp.sh) installs or updates this checkout's MCP package, resolves its executable, registers the profiles and merges environment-variable forwarding names. Memory reads use Python's standard library and do not require a Serena package, separate interpreter, factory or helper. Use `--dry-run` to preview without installation or configuration writes. Reload the affected MCP servers afterward. For a non-root working directory, call the installer by its absolute script path, replacing the placeholder with its actual location. See the [setup guide](mcp/DEVELOPMENT.md#uv-tool-installation-and-codex-setup) and [Memory tools guide](mcp/SERENA_MEMORY_TOOLS.md).
-
-## Documentation
-
-- [Skill entry](docs/skill/SKILL.md): primary routing entry point.
-- [Coding references](docs/skill/references): independent Coding and shared protocol modules used by the workflows.
-- [Multilingual rules](MULTI_LINGUAL.md): bilingual documentation rules.
-- [Workflow architecture](docs/skill/WORKFLOW_ARCHITECTURE.md): stateless structural checks, plus the separately guarded optional output-materialization capability.
-- [MCP development guide](mcp/DEVELOPMENT.md): local Python checks and package builds.
-
-The stateless rule and workflow path requires no database, API credential, or network request. Optional semantic advice is disabled by default; every real API request must read both local `OPENAI_API_KEY` and `OPENAI_BASE_URL`, with missing values preventing the request. Follow the development guide for explicit enablement and testing. The public interfaces include local Memory reads, task-plan lifecycle, compliance preflight, routing, and stateless context/selection tools. Tool discovery establishes neither capability nor authorization. Optional output materialization remains unavailable without its trusted startup-injected authorization provider and separate grant.
-
-OpenAI API tools share an HTTPX2 client with `trust_env=True`. They read `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, including lowercase forms, from the MCP process environment. `NO_PROXY` can bypass the proxy; without proxy settings, the client uses its normal direct route. An invalid or unreachable proxy returns the existing safe API error result without retrying a direct connection.
-
-`token-io-decoupling setup codex` registers the selected profiles and automatically merges `OPENAI_API_KEY`, `OPENAI_BASE_URL` and the optional proxy variable names above into each server's `env_vars`, including existing matching registrations. Reload the servers afterward. For a registered server with any name, use `setup codex-env --server NAME` or the [standalone repair script](scripts/configure-codex-mcp-env.py); both support `--dry-run`. See the [environment forwarding instructions](mcp/DEVELOPMENT.md#codex-stdio-environment-forwarding). Only variable names are written, never their values. Forwarding makes configuration available to the process; it does not enable Decisions or establish a host binding.
+`scripts/` 和 `tests/` 仅供维护者离线检查文档。Skill 运行时只需其自身目录。实际效果取决于宿主能力和任务内容，未测量时请勿承诺 Token 或时间收益。
