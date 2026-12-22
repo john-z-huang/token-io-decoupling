@@ -629,13 +629,13 @@ def test_mock_runner_executes_fixed_case_arm_order_and_writes_complete_evidence(
     assert report["status"] == "complete"
     assert report["protocol_version"] == 2
     assert report["case_ids"] == list(cases.CASE_IDS)
-    assert len(report["rows"]) == 10
+    assert len(report["rows"]) == 6
     assert all(row["execution_status"] == "executed" for row in report["rows"])
-    assert report["http_attempts"] == 15
-    assert sum(row["http_attempts"] for row in report["rows"]) == 15
-    assert len(report["api_calls"]) == 15
-    assert report["summary"]["caller"]["usage"]["input_tokens"] == 40
-    assert report["summary"]["inner"]["usage"]["input_tokens"] == 20
+    assert report["http_attempts"] == 9
+    assert sum(row["http_attempts"] for row in report["rows"]) == 9
+    assert len(report["api_calls"]) == 9
+    assert report["summary"]["caller"]["usage"]["input_tokens"] == 24
+    assert report["summary"]["inner"]["usage"]["input_tokens"] == 12
     assert report["summary"]["caller"]["usage_coverage"]["complete_fraction"] == 1.0
     assert report["validation"]["measurement_valid"] is True
     assert report["validation"]["usage_complete"] is True
@@ -708,7 +708,7 @@ def test_mock_runner_preserves_rows_calls_and_attempts_at_the_global_cap(
     assert report["blocking_reason"] == "http_attempt_cap_reached"
     assert report["http_attempts"] == benchmark.MAX_HTTP_ATTEMPTS
     assert len(report["api_calls"]) == benchmark.MAX_HTTP_ATTEMPTS
-    assert [row["execution_status"] for row in rows] == ["executed"] * 5 + ["unrun"] * 5
+    assert [row["execution_status"] for row in rows] == ["executed"] * 5 + ["unrun"]
     assert [row["http_attempts"] for row in rows[:5]] == [6] * 5
     assert all(row["unrun_reason"] == "http_attempt_cap_reached" for row in rows[5:])
     assert sum(row["http_attempts"] for row in rows) == benchmark.MAX_HTTP_ATTEMPTS
@@ -801,17 +801,19 @@ def test_mock_runner_keeps_failure_type_without_persisting_or_printing_raw_error
 
     first_row = report["rows"][0]
     assert report["status"] == "partial"
-    assert len(report["rows"]) == 10
+    assert len(report["rows"]) == 6
     assert first_row["execution_status"] == "error"
     assert first_row["error_type"] == "RuntimeError"
     assert first_row["raw_case_row"] is None
-    assert report["http_attempts"] == 15
-    assert len(report["api_calls"]) == 15
+    assert report["http_attempts"] == 9
+    assert len(report["api_calls"]) == 9
     assert "private raw provider error" not in captured.out
     assert "private raw provider error" not in captured.err
     assert "private raw provider error" not in output.read_text(encoding="utf-8")
     assert report["summary"]["caller"]["usage"]["input_tokens"] is None
-    assert report["summary"]["caller"]["usage_coverage"]["complete_fraction"] == 0.9
+    assert report["summary"]["caller"]["usage_coverage"]["complete_fraction"] == pytest.approx(
+        5 / 6
+    )
 
 
 def test_live_cli_rejects_existing_output_before_loading_cases_or_creating_client(

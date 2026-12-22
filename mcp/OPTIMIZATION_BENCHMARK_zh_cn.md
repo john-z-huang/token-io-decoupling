@@ -10,12 +10,12 @@
 
 这是 Python 服务组件层的直接测量，不代表当前 Root Agent 用量、完整 Agent 会话、MCP 传输开销、真实宿主授权或货币成本。Server 初始化、未使用工具的元数据、MCP envelope/传输、事实收集及完整 Agent 推理不在比较范围内。API 调用耗时不含夹具建立；逐案例 elapsed 包含建立夹具与本地来源/harness 工作。重叠子层不得相加，也不能据此宣称端到端提速。
 
+当前运行器只保留以下三组用例。下方五组测量是退役规则查询和阶段建议前的历史记录，与当前运行结果不能直接比较。
+
 [固定数据集](benchmarks/issue_182_cases.json)采用数据格式 schema version 1、评估协议 version 2：
 
 | 场景 | 必需语义结果 |
 | --- | --- |
-| 有界验证规则 | 仍需当前 Verification；预检不能替代它。 |
-| 锁定的多代理阶段建议 | 入口和 Session 已就绪、工作定义待完成，应映射到工作定义模块；建议不授予权限。 |
 | 通用候选预检 | 有界新候选在可信的不存在基线下通过适用结构检查。 |
 | Skill 语言违规 | 拒绝包含无效跨语言 Related 链接的双语候选。 |
 | Skill 指令物化 | 经所选路径将获准的 Fact Markdown 写为准确预期字节。 |
@@ -79,6 +79,5 @@ uv run --no-sync --package token-io-decoupling python tests/support/optimization
 
 ## 相关指南
 
-- [工作流路由](WORKFLOW_ROUTING_zh_cn.md)
 - [候选合规](CANDIDATE_COMPLIANCE_zh_cn.md)
 - [输出物化](OUTPUT_MATERIALIZATION_zh_cn.md)

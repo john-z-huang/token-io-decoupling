@@ -20,7 +20,7 @@ from typing import Any
 from benchmark_metrics import FIXED_MODEL, Recorder, aggregate_calls
 
 ARMS = ("baseline", "assisted")
-EXPECTED_CASE_COUNT = 5
+EXPECTED_CASE_COUNT = 3
 MAX_HTTP_ATTEMPTS = 30
 CALLER_REASONING_EFFORT = "medium"
 _REDACTED_KEYS = {
@@ -332,8 +332,8 @@ def _settings_valid(calls: Sequence[Mapping[str, object]]) -> bool:
     caller = [call for call in calls if call.get("component") == "caller"]
     inner = [call for call in calls if call.get("component") == "inner"]
     return (
-        len(caller) >= 10
-        and len(inner) >= 2
+        len(caller) >= EXPECTED_CASE_COUNT * len(ARMS)
+        and len(inner) >= 1
         and all(
             call.get("requested_model") == FIXED_MODEL
             and call.get("requested_effort") == CALLER_REASONING_EFFORT
@@ -511,7 +511,7 @@ def run_benchmark(
             case_module = _load_case_module()
         case_ids = tuple(case_module.CASE_IDS)
         if len(case_ids) != EXPECTED_CASE_COUNT or len(set(case_ids)) != EXPECTED_CASE_COUNT:
-            raise ValueError("benchmark_requires_exactly_five_unique_cases")
+            raise ValueError("benchmark_requires_exactly_three_unique_cases")
         rows = _empty_rows(case_ids)
         report["case_ids"] = list(case_ids)
         report["protocol_version"] = _dataset_protocol_version(case_module)

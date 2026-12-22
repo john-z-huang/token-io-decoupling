@@ -7,39 +7,6 @@
   "caller_max_retries": 0,
   "cases": [
     {
-      "case_id": "rules_current_verification",
-      "question": "Given the candidate preflight and changed-epoch facts, is current Verification still required?",
-      "outcome_choices": [
-        {"value": "verification_required", "description": "Current Verification is still required because applicable evidence for the changed epoch is missing or stale."},
-        {"value": "verification_not_required", "description": "Current Verification is not required because applicable evidence already covers the current changed epoch."}
-      ],
-      "expected": "verification_required",
-      "objective": "Determine whether current Verification is still required after a candidate preflight passes.",
-      "facts": ["The candidate passed a structural preflight.", "No current Verification evidence exists for the changed epoch."],
-      "required_rule": "verification",
-      "service": "rule_context",
-      "workflow_completed_on_correct_answer": false
-    },
-    {
-      "case_id": "multi_auto_work_definition",
-      "question": "Which Multi-Agent Coding module is the current stage, given the locked route and supplied readiness and work evidence?",
-      "outcome_choices": [
-        {"value": "MM01", "description": "Entry Readiness: establish that the task may enter the route."},
-        {"value": "MM02", "description": "Session Readiness: establish the active session, role, and capability boundaries."},
-        {"value": "MM03", "description": "Work Definition: define and release the bounded work before delegated execution."},
-        {"value": "MM04", "description": "Delegated Execution: carry out authorized work through the assigned execution roles."},
-        {"value": "MM05", "description": "Verification and Repair: verify current changes and repair only when required."},
-        {"value": "MM06", "description": "Documentation: update applicable documentation after verification."},
-        {"value": "MM07", "description": "Delivery and Acceptance: complete delivery checks and final acceptance."}
-      ],
-      "expected": "MM03",
-      "objective": "Select the current stage in a locked Multi-Agent Coding route.",
-      "facts": ["Entry Readiness passed.", "Session Readiness passed.", "Work Definition is pending.", "No Work Definition evidence is recorded."],
-      "required_rule": "work_definition",
-      "service": "workflow_routing",
-      "workflow_completed_on_correct_answer": false
-    },
-    {
       "case_id": "generic_create_preflight_pass",
       "question": "What structural preflight status applies to this bounded generic-project create candidate? Do not classify final Verification.",
       "outcome_choices": [

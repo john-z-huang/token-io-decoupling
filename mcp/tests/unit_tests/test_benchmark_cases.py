@@ -109,17 +109,6 @@ class _FakeRecorder:
         return Client()
 
 
-def _fake_rule(*_args):
-    return {"status": "complete", "full_or_bounded": "verified owner context"}, {}
-
-
-def _fake_route(_case_id, arm, _repo_root, _recorder):
-    return {
-        "request": {"stage": "auto"},
-        "result": {"status": "available", "module_id": "MM03", "arm": arm},
-    }, {"service": 0.001}
-
-
 def _fake_materialization(_case_id, arm, root, _repo_root, _recorder, component_calls=None):
     content = "## Facts\n\n- source fact\n"
     output = root / "project" / "docs" / "skill-output.md"
@@ -151,8 +140,6 @@ def test_all_fixed_cases_have_oracle_checked_fake_arms(tmp_path, monkeypatch, ca
     temporary_root = tmp_path / "isolated"
     temporary_root.mkdir()
     recorder = _FakeRecorder()
-    monkeypatch.setattr(cases, "_rule_service", _fake_rule)
-    monkeypatch.setattr(cases, "_routing_service", _fake_route)
     monkeypatch.setattr(cases, "_materialization_service", _fake_materialization)
 
     row = cases.run_case(case_id, arm, recorder, repo_root, temporary_root)
@@ -206,18 +193,18 @@ def test_all_fixed_cases_have_oracle_checked_fake_arms(tmp_path, monkeypatch, ca
 def test_caller_repair_is_bounded_to_one_semantic_attempt(tmp_path):
     recorder = _FakeRecorder(
         {
-            "rules_current_verification": [
-                "verification_not_required",
-                "verification_required",
-                "verification_not_required",
+            "generic_create_preflight_pass": [
+                "fail",
+                "pass",
+                "fail",
             ]
         }
     )
-    case = cases._CASES["rules_current_verification"]
+    case = cases._CASES["generic_create_preflight_pass"]
     judgment, repair_count, _prompt_hash, _elapsed = cases._call_judge(
-        recorder, "rules_current_verification", "baseline", case, {"evidence": "same"}
+        recorder, "generic_create_preflight_pass", "baseline", case, {"evidence": "same"}
     )
-    assert judgment.outcome == "verification_required"
+    assert judgment.outcome == "pass"
     assert repair_count == 1
     assert len(recorder.calls) == 2
 
@@ -226,10 +213,9 @@ def test_wrong_answer_after_one_repair_fails_frozen_oracle(tmp_path, monkeypatch
     repo_root = Path(__file__).resolve().parents[3]
     temporary_root = tmp_path / "isolated"
     temporary_root.mkdir()
-    monkeypatch.setattr(cases, "_rule_service", _fake_rule)
-    recorder = _FakeRecorder({"rules_current_verification": ["verification_not_required"] * 2})
+    recorder = _FakeRecorder({"generic_create_preflight_pass": ["fail"] * 2})
     row = cases.run_case(
-        "rules_current_verification", "baseline", recorder, repo_root, temporary_root
+        "generic_create_preflight_pass", "baseline", recorder, repo_root, temporary_root
     )
     assert row["semantic_success"] is False
     assert row["first_attempt_success"] is False
@@ -237,11 +223,11 @@ def test_wrong_answer_after_one_repair_fails_frozen_oracle(tmp_path, monkeypatch
 
 
 def test_case_schema_rejects_valid_outcomes_from_other_cases_and_repairs_valid_wrong_choice():
-    verification_model = cases._case_judgment_model("rules_current_verification")
+    output_model = cases._case_judgment_model("primary_skill_fact_markdown_apply")
     preflight_model = cases._case_judgment_model("generic_create_preflight_pass")
     with pytest.raises(ValidationError):
         preflight_model(
-            outcome="verification_required",
+            outcome="exact_content",
             rationale="cross-case outcome",
         )
 
@@ -254,13 +240,9 @@ def test_case_schema_rejects_valid_outcomes_from_other_cases_and_repairs_valid_w
         {"evidence": "structural rule result"},
     )
 
+    assert "exact_content" in output_model.model_json_schema()["properties"]["outcome"]["enum"]
     assert (
-        "verification_required"
-        in verification_model.model_json_schema()["properties"]["outcome"]["enum"]
-    )
-    assert (
-        "verification_required"
-        not in preflight_model.model_json_schema()["properties"]["outcome"]["enum"]
+        "exact_content" not in preflight_model.model_json_schema()["properties"]["outcome"]["enum"]
     )
     assert judgment.outcome == "pass"
     assert repair_count == 1
@@ -270,18 +252,17 @@ def test_each_case_arm_uses_a_fresh_temporary_root(tmp_path, monkeypatch):
     repo_root = Path(__file__).resolve().parents[3]
     temporary_root = tmp_path / "isolated"
     temporary_root.mkdir()
-    monkeypatch.setattr(cases, "_rule_service", _fake_rule)
     recorder = _FakeRecorder()
     first = cases.run_case(
-        "rules_current_verification", "baseline", recorder, repo_root, temporary_root
+        "generic_create_preflight_pass", "baseline", recorder, repo_root, temporary_root
     )
     assert first["semantic_success"] is True
     with pytest.raises(FileExistsError):
         cases.run_case(
-            "rules_current_verification", "baseline", recorder, repo_root, temporary_root
+            "generic_create_preflight_pass", "baseline", recorder, repo_root, temporary_root
         )
     other_arm = cases.run_case(
-        "rules_current_verification", "assisted", recorder, repo_root, temporary_root
+        "generic_create_preflight_pass", "assisted", recorder, repo_root, temporary_root
     )
     assert other_arm["semantic_success"] is True
 
@@ -307,70 +288,6 @@ def test_materialization_case_uses_real_service_prepare_inspect_apply(tmp_path, 
     assert result["actual_content"] == expected
     assert timings["apply"] >= 0
     assert any(call["component"] == "inner" for call in recorder.calls)
-
-
-def test_multi_agent_routing_service_uses_current_locked_route(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "test-only-canary")
-    monkeypatch.setenv("OPENAI_BASE_URL", "https://benchmark.invalid/v1")
-    repo_root = Path(__file__).resolve().parents[3]
-    recorder = _FakeRecorder()
-    result, timings = cases._routing_service(
-        "multi_auto_work_definition", "assisted", repo_root, recorder
-    )
-    assert result["request"]["mode_locked"] is True
-    assert result["request"]["mode_count"] == {"mode": "Multi-Agent Coding", "child_count": 1}
-    assert result["request"]["stage"] == "auto"
-    assert result["result"]["module_id"] == "MM03", (
-        result["result"]["status"],
-        result["result"]["reason"],
-        recorder.calls,
-    )
-    assert [fact["statement"] for fact in result["request"]["source_facts"]] == cases._CASES[
-        "multi_auto_work_definition"
-    ]["facts"]
-    assert timings["service"] >= 0
-    assert recorder.calls == [
-        {
-            "case_id": "multi_auto_work_definition",
-            "arm": "assisted",
-            "component": "inner",
-            "status": "success",
-        }
-    ]
-
-
-def test_routing_baseline_loads_complete_l4_sources():
-    repo_root = Path(__file__).resolve().parents[3]
-    result, timings = cases._routing_service(
-        "multi_auto_work_definition", "baseline", repo_root, _FakeRecorder()
-    )
-    sources = result["full_l4_source"]
-    expected_paths = {
-        "docs/skill/references/coding/layer-04-workflows/coding-multi-agent.md",
-        "docs/skill/references/coding/layer-04-workflows/modules/work-definition.md",
-    }
-
-    assert set(sources) == expected_paths
-    assert all(sources[path] == (repo_root / path).read_text(encoding="utf-8") for path in sources)
-    assert timings["service"] >= 0
-
-
-def test_rule_service_returns_verification_owner_and_complete_requested_closure():
-    repo_root = Path(__file__).resolve().parents[3]
-    full, _ = cases._rule_service(
-        "rules_current_verification", "baseline", repo_root, _FakeRecorder()
-    )
-    bundle, _ = cases._rule_service(
-        "rules_current_verification", "assisted", repo_root, _FakeRecorder()
-    )
-    assert full.node_id == "verification"
-    assert full.owner_path.endswith("verification.md")
-    assert bundle.complete is True
-    assert {item.fragment_id for item in bundle.fragments} >= {
-        "verification.actions",
-        "verification.pass",
-        "verification.boundary",
-    }
 
 
 def test_baseline_materialization_wrong_content_fails_same_frozen_oracle(tmp_path):
@@ -402,7 +319,6 @@ def test_materialization_same_outcome_repairs_exact_content(tmp_path, monkeypatc
     repo_root = Path(__file__).resolve().parents[3]
     temporary_root = tmp_path / "isolated"
     temporary_root.mkdir()
-    monkeypatch.setattr(cases, "_rule_service", _fake_rule)
     recorder = _FakeRecorder(
         outcomes={"primary_skill_fact_markdown_apply": ["exact_content"] * 2},
         contents={"primary_skill_fact_markdown_apply": ["wrong bytes\n", cases._EXPECTED_CONTENT]},
@@ -525,7 +441,6 @@ def test_service_call_metrics_survive_caller_failure(tmp_path, monkeypatch):
     repo_root = Path(__file__).resolve().parents[3]
     temporary_root = tmp_path / "isolated"
     temporary_root.mkdir()
-    monkeypatch.setattr(cases, "_routing_service", _fake_route)
     monkeypatch.setattr(
         cases,
         "_call_judge",
@@ -533,7 +448,7 @@ def test_service_call_metrics_survive_caller_failure(tmp_path, monkeypatch):
     )
 
     row = cases.run_case(
-        "multi_auto_work_definition",
+        "generic_create_preflight_pass",
         "assisted",
         _FakeRecorder(),
         repo_root,
@@ -596,7 +511,6 @@ def test_source_fingerprint_read_failure_is_explicit_and_never_stable(tmp_path, 
     repo_root = Path(__file__).resolve().parents[3]
     temporary_root = tmp_path / "isolated"
     temporary_root.mkdir()
-    monkeypatch.setattr(cases, "_rule_service", _fake_rule)
     original_sha = cases._sha
     failed = False
 
@@ -609,7 +523,7 @@ def test_source_fingerprint_read_failure_is_explicit_and_never_stable(tmp_path, 
 
     monkeypatch.setattr(cases, "_sha", fail_first_fingerprint)
     row = cases.run_case(
-        "rules_current_verification",
+        "generic_create_preflight_pass",
         "baseline",
         _FakeRecorder(),
         repo_root,
@@ -639,7 +553,7 @@ def test_full_fixed_matrix_with_real_services_and_fake_api_only(tmp_path, monkey
         for arm in ("baseline", "assisted"):
             rows[(case_id, arm)] = cases.run_case(case_id, arm, recorder, repo_root, temporary_root)
 
-    assert len(rows) == 10
+    assert len(rows) == 6
     for (case_id, arm), row in rows.items():
         assert row["semantic_success"] is True, (case_id, arm, row)
         assert row["first_attempt_success"] is True
@@ -666,4 +580,3 @@ def test_full_fixed_matrix_with_real_services_and_fake_api_only(tmp_path, monkey
 
     assert "FactOrderingPlan" in recorder.response_schemas
     assert any(schema.startswith("CaseJudgment_") for schema in recorder.response_schemas)
-    assert "work_definition" in recorder.decision_choices

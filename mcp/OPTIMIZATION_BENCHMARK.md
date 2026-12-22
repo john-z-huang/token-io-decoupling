@@ -10,12 +10,12 @@ The baseline reference caller receives full verified relevant facts; the assiste
 
 These are direct Python service-component measurements, not the current Root Agent's usage, a complete Agent session, MCP transport overhead, real host authorization, or monetary cost. Server initialization, unused-tool metadata, MCP envelopes/transport, fact gathering, and complete Agent reasoning are outside this comparison. API-call wall times exclude fixture setup; per-case elapsed time includes setup and local source/harness work. Overlapping sublayers must not be added together or treated as an end-to-end speedup.
 
+The runner now covers the three cases below. The five-case measurements predate retirement of rule lookup and stage advice and cannot be compared directly with current runs.
+
 The [fixed dataset](benchmarks/issue_182_cases.json) has data-format schema version 1 and evaluation protocol version 2:
 
 | Case | Required semantic result |
 | --- | --- |
-| Bounded verification rules | Current Verification remains required; preflight cannot replace it. |
-| Locked Multi-Agent stage advice | Ready entry/session and pending work definition map to the work-definition module; advice grants no authority. |
 | Generic candidate preflight | A bounded new candidate with a trusted absent baseline passes applicable structural checks. |
 | Skill language violation | The bilingual candidate with an invalid cross-language Related link is rejected. |
 | Skill-instruction materialization | The approved fact Markdown reaches the exact expected file bytes through the selected path. |
@@ -79,6 +79,5 @@ Without live opt-in, no measurement requests run. Existing output paths are reje
 
 ## Related guides
 
-- [Workflow routing](WORKFLOW_ROUTING.md)
 - [Candidate compliance](CANDIDATE_COMPLIANCE.md)
 - [Output materialization](OUTPUT_MATERIALIZATION.md)

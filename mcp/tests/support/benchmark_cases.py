@@ -30,17 +30,6 @@ _COMMON_SOURCES = [
     "mcp/packages/token_io_decoupling_transport/src/token_io_decoupling_transport/tool_metadata.py",
 ]
 _CASE_SOURCES = {
-    "rules_current_verification": [
-        "mcp/packages/token_io_decoupling_core/src/token_io_decoupling_core/rules.py",
-        "mcp/rule-context-index.json",
-        "mcp/packages/token_io_decoupling_transport/src/token_io_decoupling_transport/payloads.py",
-        "docs/skill/references/coding/layer-02-workflow-concepts/verification-and-repair/verification.md",
-    ],
-    "multi_auto_work_definition": [
-        "mcp/packages/token_io_decoupling_workflow/src/token_io_decoupling_workflow/workflow_routing.py",
-        "docs/skill/references/coding/layer-04-workflows/coding-multi-agent.md",
-        "docs/skill/references/coding/layer-04-workflows/modules/work-definition.md",
-    ],
     "generic_create_preflight_pass": [
         "mcp/packages/token_io_decoupling_workflow/src/token_io_decoupling_workflow/compliance_preflight.py",
         "mcp/packages/token_io_decoupling_core/src/token_io_decoupling_core/compliance_core.py",
@@ -236,25 +225,7 @@ def _file_effect(root: Path, case_id: str) -> _FileEffect:
 def _service_metadata(service: str) -> tuple[dict[str, object], list[str]]:
     from token_io_decoupling_transport.tool_metadata import tool_description
 
-    if service == "rule_context":
-        from token_io_decoupling_transport.payloads import RuleContextPayload
-
-        tool = "rules_get_context"
-        schema = RuleContextPayload
-        schema_source = (
-            "mcp/packages/token_io_decoupling_transport/src/token_io_decoupling_transport/"
-            "payloads.py"
-        )
-    elif service == "workflow_routing":
-        from token_io_decoupling_workflow.workflow_routing import WorkflowRoutingPayload
-
-        tool = "decide_decoupling_workflow"
-        schema = WorkflowRoutingPayload
-        schema_source = (
-            "mcp/packages/token_io_decoupling_workflow/src/token_io_decoupling_workflow/"
-            "workflow_routing.py"
-        )
-    elif service == "candidate_compliance":
+    if service == "candidate_compliance":
         from token_io_decoupling_workflow.tools import _COMPLIANCE_PREFLIGHT
 
         tool = "validate_decoupling_compliance"
@@ -397,95 +368,6 @@ def _call_judge(
         if callable(close):
             close()
     return judgment, repairs, prompt_hashes, time.perf_counter() - start
-
-
-def _rule_service(
-    case_id: str, arm: str, repo_root: Path, recorder: Any
-) -> tuple[Any, dict[str, float]]:
-    from token_io_decoupling_core.rules import RuleLoader
-
-    start = time.perf_counter()
-    loader = RuleLoader(repository_root=repo_root)
-    if arm == "baseline":
-        context = loader.load_context("verification")
-        return context, {"service": time.perf_counter() - start}
-    bundle = loader.load_context_bundle("verification", fragment_ids=["verification.actions"])
-    return bundle, {"service": time.perf_counter() - start}
-
-
-def _routing_service(
-    case_id: str, arm: str, repo_root: Path, recorder: Any
-) -> tuple[Any, dict[str, float]]:
-    from token_io_decoupling_workflow.decisions import DecisionsRuntimeConfig
-    from token_io_decoupling_workflow.workflow_routing import (
-        CodingMode,
-        DecouplingWorkflowRequest,
-        RoutingSourceFact,
-        WorkflowRouter,
-        source_facts_hash,
-    )
-
-    facts = [
-        RoutingSourceFact(
-            fact_id=f"fact-{index + 1}",
-            source_ref=f"case:fact-{index + 1}",
-            statement=statement,
-        )
-        for index, statement in enumerate(_CASES[case_id]["facts"])
-    ]
-    request = DecouplingWorkflowRequest.model_validate(
-        {
-            "task_id": "issue-182-benchmark-multi-work-definition",
-            "task_summary": "Suggest the current stage in a locked Multi-Agent Coding route.",
-            "stage": "auto",
-            "language": "en",
-            "mode_locked": True,
-            "mode_count": {"mode": CodingMode.MULTI_AGENT, "child_count": 1},
-            "capabilities": [
-                {
-                    "capability_id": "rule_context",
-                    "status": "available",
-                    "source_ref": "case:verified",
-                },
-                {
-                    "capability_id": "implementation",
-                    "status": "available",
-                    "source_ref": "case:verified",
-                },
-            ],
-            "hard_constraints": [],
-            "source_facts": facts,
-            "source_facts_hash": source_facts_hash(facts),
-            "outbound_data_permitted": True,
-        }
-    )
-    if arm == "baseline":
-        start = time.perf_counter()
-        baseline_sources = [
-            "docs/skill/references/coding/layer-04-workflows/coding-multi-agent.md",
-            "docs/skill/references/coding/layer-04-workflows/modules/work-definition.md",
-        ]
-        evidence = {
-            source: (repo_root / source).read_text(encoding="utf-8") for source in baseline_sources
-        }
-        return {
-            "request": request.model_dump(mode="json"),
-            "full_l4_source": evidence,
-        }, {"service": time.perf_counter() - start}
-    from token_io_decoupling_core.rules import RuleLoader
-
-    router = WorkflowRouter(
-        RuleLoader(repository_root=repo_root),
-        DecisionsRuntimeConfig(enabled=True, outbound_data_permitted=True),
-        client_factory=lambda key, url: recorder.make_client(
-            case_id=case_id, arm=arm, component="inner", timeout=20.0
-        ),
-    )
-    start = time.perf_counter()
-    result = router.decide(request)
-    return {"request": request.model_dump(mode="json"), "result": result.model_dump(mode="json")}, {
-        "service": time.perf_counter() - start
-    }
 
 
 def _preflight_service(
@@ -791,46 +673,7 @@ def run_case(
     service_status = "not_run"
     try:
         service = case["service"]
-        if case_id == "rules_current_verification":
-            service_payload, extra = _rule_service(case_id, arm, repo, recorder)
-            timings.update(extra)
-            service_status = "available" if arm == "assisted" else "reference_context_loaded"
-            if arm == "assisted":
-                component_calls.append(
-                    _component_call(
-                        "rules_get_context",
-                        {
-                            "node_id": "verification",
-                            "context_version": 1,
-                            "fragment_ids": ["verification.actions"],
-                        },
-                        service_payload,
-                        timings.get("service", 0.0),
-                        service_status,
-                    )
-                )
-        elif case_id == "multi_auto_work_definition":
-            service_payload, extra = _routing_service(case_id, arm, repo, recorder)
-            timings.update(extra)
-            route_result = (
-                service_payload.get("result", {}) if isinstance(service_payload, dict) else {}
-            )
-            service_status = (
-                str(route_result.get("status", "available"))
-                if isinstance(route_result, dict)
-                else "available"
-            )
-            if arm == "assisted":
-                component_calls.append(
-                    _component_call(
-                        "decide_decoupling_workflow",
-                        {"request": service_payload.get("request", {})},
-                        service_payload.get("result", {}),
-                        timings.get("service", 0.0),
-                        service_status,
-                    )
-                )
-        elif case_id in {"generic_create_preflight_pass", "skill_cross_language_preflight_fail"}:
+        if case_id in {"generic_create_preflight_pass", "skill_cross_language_preflight_fail"}:
             service_root = root / "project"
             service_root.mkdir()
             kind = "generic" if case_id == "generic_create_preflight_pass" else "skill"
@@ -867,8 +710,6 @@ def run_case(
                 applied = service_payload.get("apply", {})
                 service_status = str(applied.get("status", "blocked"))
         if service in {
-            "rule_context",
-            "workflow_routing",
             "candidate_compliance",
             "materialization",
         }:
@@ -904,15 +745,6 @@ def run_case(
         if case["service"] == "candidate_compliance":
             if arm == "assisted":
                 semantic_success = semantic_success and service_status == expected
-        elif case["service"] == "workflow_routing":
-            route_result = (
-                service_payload.get("result", {}) if isinstance(service_payload, dict) else {}
-            )
-            semantic_success = (
-                semantic_success
-                and isinstance(route_result, dict)
-                and (route_result.get("module_id") == expected if arm == "assisted" else True)
-            )
         if case_id == "primary_skill_fact_markdown_apply":
             if arm == "baseline":
                 harness_start = time.perf_counter()
