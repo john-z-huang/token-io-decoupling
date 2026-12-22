@@ -38,7 +38,7 @@ Setup writes a regular configuration file atomically, preserves its mode, checks
 
 ## Verification
 
-Tests compare both inventories with the expected manifests and cover role rejection, external schemas and annotations, redaction, preservation of target and unrelated configuration, setup preview, and safe conflict handling with temporary configuration. Installed stdio checks cover both executables and their exact inventories. The ordered [final inspection](DEVELOPMENT.md#codex-sdk-final-inspection) runs only after all ordinary checks pass, builds and installs the current artifacts, then uses a fresh Codex CLI instance for bounded, read-only inspection of the two executables. It performs no model turn and does not mutate real user configuration.
+Tests compare both inventories with the expected manifests and cover role rejection, output argument validation, redaction, preservation of target and unrelated configuration, setup preview, and safe conflict handling with temporary configuration. Installed stdio checks cover both executables and their exact inventories.
 
 Registering two executables does not by itself establish measured Token savings; both tool inventories remain available.
 

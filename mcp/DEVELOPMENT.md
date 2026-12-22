@@ -86,22 +86,7 @@ The CLI defaults to `codex` on `PATH`; Desktop defaults to `/Applications/ChatGP
 
 Each case starts a separate real app-server with a process-local `mcp_servers` override that disables inherited configured servers using safe placeholders and enables the current workspace's workflow server. Only configured server names and transport types are read; URLs, arguments, environment values, and credentials are not copied. It asserts that inherited configured servers expose no tools; clients may retain built-in platform services, which the test never invokes. It verifies the target's no-argument schema and new description, calls `workflow_capabilities` and checks structured diagnostics, and confirms that `workflow_evaluate` rejects the missing trusted binding. It uses one ephemeral thread, starts no model turn, and terminates its owned process group to release the memory-only thread and MCP subprocess. No user configuration or installed MCP package is changed, and no model API request is needed for this capability check. The operating environment must permit launching and cleaning up these processes.
 
-Ordinary pytest skips both cases without probing installed clients. Explicit opt-in makes missing clients, permission failures, protocol errors, or old capability responses fail rather than skip or fall back to a fake. Existing SDK, Mock, and installed-stdio checks retain their narrower scope. A passing runtime check does not prove an existing client session has reloaded an updated MCP installation; that session still needs its own installation/reload verification.
-
-### Codex SDK final inspection
-
-The official Python Codex SDK (`openai-codex`) is pinned in the separate `codex-test` dependency group and excluded from production dependencies and wheels. Follow the repository's [final-test boundary](../AGENTS.md#codex-sdk-final-test-boundary). From `mcp/`, install the test environment and run the ordered final check:
-
-```sh
-uv sync --locked --managed-python --group dev --group codex-test
-uv run --no-sync python tests/support/final_codex_check.py
-```
-
-The coordinator first runs the complete default MCP test suite, lint, formatting, type checks, documentation regressions, all documentation validators, and whitespace checks. Any failure stops the sequence. It then builds the current wheels and installs them with `uv tool` in temporary tool/bin directories before launching a new Codex CLI via SDK. This tests the current installed build without replacing the user's installation. Ordinary pytest runs only fake-based SDK policy tests; it cannot start the final inspection. Optional real-API/client tests retain their explicit opt-ins; enable any applicable opt-ins before running the coordinator, and report remaining skips.
-
-Every SDK launch requires and explicitly reuses nonblank process `OPENAI_API_KEY` and `OPENAI_BASE_URL`, fixes model `gpt-6-luna` and reasoning effort `medium`, and verifies effective configuration and thread settings. Missing or conflicting settings fail, with no saved-login, credential, endpoint, model, or effort fallback. The key travels only through the child environment; credential values and raw SDK diagnostics are never printed or persisted in auth files.
-
-The adapter selects the installed `codex` on `PATH`, or the absolute executable specified by `TOKEN_IO_CODEX_CLI_PATH`, instead of the SDK's bundled CLI. Temporary `HOME`/`CODEX_HOME` isolates configuration. The fresh instance loads the two separately installed MCP executables with no startup arguments, checks each executable's version through read-only `command/exec`, discovers both inventories, and calls `workflow_capabilities` plus bilingual `rules_get_context`. It performs no model turn, mutation, arbitrary shell command, or complex task. This compensates for the current session's inability to dynamically reload the updated MCP Server; it does not prove that an existing session has reloaded it. CI installs the test dependency group for policy, static, and type checks without launching this final SDK inspection.
+Ordinary pytest skips both cases without probing installed clients. Explicit opt-in makes missing clients, permission failures, protocol errors, or old capability responses fail rather than skip or fall back to a fake. Existing mock and installed-stdio checks retain their narrower scope. A passing runtime check does not prove an existing client session has reloaded an updated MCP installation; that session still needs its own installation/reload verification.
 
 
 ## API and tool recovery guidance
@@ -257,7 +242,7 @@ When a terminal invocation works but an MCP request reports missing configuratio
 
 The standard local stdio tools provide bounded, stateless workflow-rule navigation and structural checks over caller-supplied facts. They do not maintain thread, project, Root, Worker, allocation, or checkpoint state between calls. The startup working directory scopes project-local read-only Memory helpers; it does not establish caller identity or authorization.
 
-The separate output materializer is unavailable by default and requires trusted startup context, an independent operator grant, and matching per-call binding. See [Output materialization](../docs/skill/references/coding/layer-01-fundamental-concepts/execution-planning/output-materialization.md) and [caller context](CODEX_CALLER_CONTEXT.md) for the actual guard boundaries. Installed-package checks verify stdio discovery and bounded behavior; the final SDK inspection remains limited to version, discovery, capabilities, and rules, with no model turns or mutations.
+The separate output materializer is unavailable by default and requires trusted startup context, an independent operator grant, and matching per-call binding. See [Output materialization](../docs/skill/references/coding/layer-01-fundamental-concepts/execution-planning/output-materialization.md) and [caller context](CODEX_CALLER_CONTEXT.md) for the actual guard boundaries. Installed-package checks verify stdio discovery and bounded behavior.
 
 ## Required configuration for real API requests
 
@@ -313,7 +298,7 @@ The selectors load their current owner instructions and concrete choice descript
 
 ### Component optimization measurement
 
-The [optimization benchmark](OPTIMIZATION_BENCHMARK.md) owns the fixed-case measurement protocol, raw-result links, provenance, and observed token/call/latency/repair/failure results. It compares direct service components through real reference-caller API requests, separately from MCP transport, the current Agent's usage, and fresh-CLI inspection. Its archived first protocol and single corrected run remain available; consult that guide for the measured limits and reproduction authorization.
+The [optimization benchmark](OPTIMIZATION_BENCHMARK.md) owns the fixed-case measurement protocol, raw-result links, provenance, and observed token/call/latency/repair/failure results. It compares direct service components through real reference-caller API requests, separately from MCP transport and the current Agent's usage. Its archived first protocol and single corrected run remain available; consult that guide for the measured limits and reproduction authorization.
 
 ### Real API integration tests
 

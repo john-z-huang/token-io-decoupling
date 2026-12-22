@@ -86,22 +86,7 @@ CLI 默认使用 `PATH` 中的 `codex`；Desktop 默认使用 `/Applications/Cha
 
 每个用例启动独立的真实 app-server，通过进程内 `mcp_servers` 覆盖值，用安全占位条目禁用继承的已配置 server，并启用当前 workspace 的 workflow server。仅读取已配置 server 名称和传输类型，不复制 URL、参数、环境变量值或凭据。它断言继承的已配置 server 不暴露工具；客户端可保留内置平台服务，测试不调用这些服务。它验证目标的无参 schema 和新版描述，调用 `workflow_capabilities` 并检查结构化诊断，确认 `workflow_evaluate` 拒绝缺少可信绑定的调用。每项使用一个 ephemeral 线程，不启动模型 turn，并通过终止自己创建的进程组释放仅驻内存的线程及 MCP 子进程。不修改用户配置或已安装 MCP 包，此能力检查不需要模型 API 请求。运行环境必须允许启动和清理这些进程。
 
-普通 pytest 跳过两项，不探测已安装客户端。显式启用后，客户端缺失、权限失败、协议错误或旧能力响应都会使测试失败，不跳过，也不回退到模拟客户端。已有 SDK、Mock 和安装版 stdio 检查继续保持各自较窄的证明范围。运行时检查通过不证明既有客户端会话已经重载更新后的 MCP 安装；该会话仍需单独验证安装和重载。
-
-### Codex SDK 最终查看
-
-官方 Python Codex SDK（`openai-codex`）固定版本放在独立的 `codex-test` 依赖组中，不进入生产依赖或 wheel。遵守仓库的[最终测试边界](../AGENTS_zh_cn.md#codex-sdk-最终测试边界)。在 `mcp/` 安装测试环境并运行有序最终检查：
-
-```sh
-uv sync --locked --managed-python --group dev --group codex-test
-uv run --no-sync python tests/support/final_codex_check.py
-```
-
-协调器先运行完整默认 MCP 测试集、lint、格式检查、类型检查、文档回归、全部文档校验器及空白检查。任一失败都会停止序列。随后构建本次 wheel，在临时 tool/bin 目录中通过 `uv tool` 安装，再通过 SDK 启动全新 Codex CLI，从而测试当前已安装构建，不替换用户的安装。普通 pytest 仅运行使用 fake 的 SDK 策略测试，不能启动最终查看。可选真实 API／客户端测试保留显式开关；在运行协调器前启用适用开关，并报告仍跳过的测试。
-
-每次 SDK 启动都要求并显式复用进程中非空的 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`，固定模型为 `gpt-6-luna`、推理强度为 `medium`，并核验实际配置及线程设置。配置缺失或冲突时失败，不回退到已保存登录或其他凭据、端点、模型、推理强度。Key 仅通过子进程环境传递；不得输出凭据值或 SDK 原始诊断，也不得写入认证文件。
-
-适配器选择 `PATH` 中已安装的 `codex`，或 `TOKEN_IO_CODEX_CLI_PATH` 指定的绝对可执行路径，不使用 SDK 自带 CLI。临时 `HOME`／`CODEX_HOME` 隔离配置。全新实例加载刚安装的 MCP 命令及两个默认注册，执行只读 `command/exec` 查看版本、发现两个工具清单，并调用 `workflow_capabilities` 及双语 `rules_get_context`。禁止模型回合、mutation、任意 Shell 命令及复杂任务。这用于弥补当前会话无法动态重载更新后 MCP Server 的问题，不证明既有会话已重载。CI 安装测试依赖组以执行策略、静态和类型检查，不启动该 SDK 最终查看。
+普通 pytest 跳过两项，不探测已安装客户端。显式启用后，客户端缺失、权限失败、协议错误或旧能力响应都会使测试失败，不跳过，也不回退到模拟客户端。已有 Mock 和安装版 stdio 检查继续保持各自较窄的证明范围。运行时检查通过不证明既有客户端会话已经重载更新后的 MCP 安装；该会话仍需单独验证安装和重载。
 
 
 ## API 与工具恢复提示
@@ -255,7 +240,7 @@ Codex 自身的环境中必须持有这两个非空白 API 变量，以及需要
 
 标准本地 stdio 工具提供有界、无状态的工作流规则导航，以及对调用方提供事实的结构校验。它们不会在调用之间维护线程、项目、Root、Worker、allocation 或检查点状态。启动工作目录限定项目本地只读 Memory 辅助工具的范围；它不建立调用方身份或授权。
 
-单独的输出 materializer 默认不可用，须具备可信启动上下文、独立操作员授权及匹配的逐次调用绑定。实际 guard 边界见[输出物化](../docs/skill/references/coding/layer-01-fundamental-concepts/execution-planning/output-materialization_zh_cn.md)和[调用方上下文](CODEX_CALLER_CONTEXT_zh_cn.md)。安装包检查验证 stdio 发现及有界行为；SDK 最终检查仍限版本、发现、能力和规则读取，不执行模型轮次或变更。
+单独的输出 materializer 默认不可用，须具备可信启动上下文、独立操作员授权及匹配的逐次调用绑定。实际 guard 边界见[输出物化](../docs/skill/references/coding/layer-01-fundamental-concepts/execution-planning/output-materialization_zh_cn.md)和[调用方上下文](CODEX_CALLER_CONTEXT_zh_cn.md)。安装包检查验证 stdio 发现及有界行为。
 
 ## 真实 API 请求的必需配置
 
@@ -311,7 +296,7 @@ Root 和每个受委派的 Agent 都必须在项目功能代码及测试/smoke �
 
 ### 组件优化测量
 
-[优化基准](OPTIMIZATION_BENCHMARK_zh_cn.md)负责固定案例测量协议、原始结果链接、来源证据，以及 token、调用、延迟、修复和失败的实测结果。它通过真实参考调用方 API 请求比较直接服务组件，与 MCP 传输、当前 Agent 用量及 fresh CLI 检查分开。首版协议归档和唯一一次修正补测均保留；测量边界和复现授权请查该指南。
+[优化基准](OPTIMIZATION_BENCHMARK_zh_cn.md)负责固定案例测量协议、原始结果链接、来源证据，以及 token、调用、延迟、修复和失败的实测结果。它通过真实参考调用方 API 请求比较直接服务组件，与 MCP 传输、当前 Agent 用量分开。首版协议归档和唯一一次修正补测均保留；测量边界和复现授权请查该指南。
 
 ### 真实 API 集成测试
 

@@ -259,13 +259,6 @@ def test_workspace_builds_four_wheels_with_disjoint_files(tmp_path: Path) -> Non
     for wheel_path in wheels:
         with zipfile.ZipFile(wheel_path) as wheel:
             for name in wheel.namelist():
-                if name.endswith(".dist-info/METADATA"):
-                    metadata = wheel.read(name).decode()
-                    assert not any(
-                        "openai-codex" in line.lower()
-                        for line in metadata.splitlines()
-                        if line.startswith("Requires-Dist:")
-                    )
                 if name.endswith(".py") and ".dist-info/" not in name:
                     assert "/tests/" not in name
                     assert name not in owners, (

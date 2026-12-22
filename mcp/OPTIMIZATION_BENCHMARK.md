@@ -75,7 +75,7 @@ Review the [runner](tests/support/optimization_benchmark.py) and [dataset](bench
 uv run --no-sync --package token-io-decoupling python tests/support/optimization_benchmark.py --live --output benchmarks/new_authorized_run.json
 ```
 
-Without live opt-in, no measurement requests run. Existing output paths are rejected before API calls. Reproduction yields another descriptive sample, not a guarantee of these numbers. It does not use Codex SDK; the separate ordered final check owns fresh-CLI inspection.
+Without live opt-in, no measurement requests run. Existing output paths are rejected before API calls. Reproduction yields another descriptive sample, not a guarantee of these numbers.
 
 ## Related guides
 

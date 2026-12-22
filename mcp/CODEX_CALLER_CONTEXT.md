@@ -20,7 +20,7 @@ Stateless navigation and structural evaluation do not store allocation, role, or
 
 The same OS user can edit local files or send metadata directly. This service does not defend against that user's malicious processes and does not claim independent process authentication or OS-level Worker isolation. The trust boundary is the user's approved local Codex/MCP configuration and actual OS permissions. Internal Python injection is an embedding/test seam, not a standard-install prerequisite.
 
-Only local Codex CLI is supported. Source `core/src/mcp_tool_call.rs::with_mcp_tool_call_ids_meta` supplies thread metadata; the [official MCP documentation](https://learn.chatgpt.com/docs/extend/mcp) describes local stdio registration. Local regressions cover missing metadata, role mismatch, unsafe paths and concurrency. Follow the development guide for installed-package and fresh-CLI checks; synthetic identifiers are not authentication evidence.
+Only local Codex CLI is supported. Source `core/src/mcp_tool_call.rs::with_mcp_tool_call_ids_meta` supplies thread metadata; the [official MCP documentation](https://learn.chatgpt.com/docs/extend/mcp) describes local stdio registration. Local regressions cover missing metadata, role mismatch, unsafe paths and concurrency. Follow the development guide for installed-package checks; synthetic identifiers are not authentication evidence.
 
 ## Related concepts
 
