@@ -38,8 +38,8 @@ The MCP runtime consists of two installed executables. Each starts its own stdio
 
 | MCP executable / Codex registration | Tools |
 | --- | --- |
-| `token-io-decoupling-workflow` | 17 stateless workflow capability, rule, planning, routing, and evaluation tools. |
-| `token-io-decoupling-tools` | 34 tools: 33 development workflow tools and `materialize_decoupled_output`; see [Two MCP executables and Codex registration](TOOLS_REGISTRATION.md). |
+| `token-io-decoupling-workflow` | 15 tools for capabilities, plans, memory, compliance, decisions and evidence checks. |
+| `token-io-decoupling-tools` | Only `materialize_decoupled_output`; see [Two MCP executables and Codex registration](TOOLS_REGISTRATION.md). |
 
 The one-call registration command adds both executables:
 
@@ -54,7 +54,6 @@ codex mcp add token-io-decoupling-workflow -- /absolute/path/to/token-io-decoupl
 codex mcp add token-io-decoupling-tools -- /absolute/path/to/token-io-decoupling-tools
 ```
 
-The bounded request, route selection, hash, and result contract for `decide_decoupling_workflow` is documented in [Decoupling workflow routing](WORKFLOW_ROUTING.md).
 
 The read-only `validate_decoupling_compliance` tool checks a bounded candidate overlay against an operator-configured checkout. Its request, result, startup factory, and explicit limits are documented in [Candidate compliance preflight](CANDIDATE_COMPLIANCE.md). It does not authorize or apply writes and does not replace repository checks or final acceptance.
 
@@ -121,7 +120,7 @@ Use the actual artifact version in the filename. Subsequent examples assume uv's
 
 ### Standard installation availability
 
-Standard installation exposes bounded, stateless rule navigation and supplied-fact structural checks over local stdio, alongside the separately configured task-plan service and other tools with their documented dependencies. These public rule/navigation operations do not require thread metadata, Root/Worker registration, or persisted workflow state. Read-only Memory helpers are scoped to the startup project's existing `.serena/memories/` files. The output materializer remains unavailable unless its trusted provider and independent per-call authorization are configured. API tools require both nonblank API environment variables and per-call outbound authorization. Discovery is neither configuration nor permission.
+Standard installation exposes stateless supplied-fact structural checks over local stdio, alongside the separately configured task-plan service and other tools with their documented dependencies. These structural checks do not require thread metadata, Root/Worker registration, or persisted workflow state. Read-only Memory helpers are scoped to the startup project's existing `.serena/memories/` files. The output materializer remains unavailable unless its trusted provider and independent per-call authorization are configured. API tools require both nonblank API environment variables and per-call outbound authorization. Discovery is neither configuration nor permission.
 
 With the Codex CLI available on `PATH`, register both MCP executables in one operation:
 
@@ -238,15 +237,15 @@ When a terminal invocation works but an MCP request reports missing configuratio
 
 
 
-## Local stdio workflow navigation
+## Local stdio evidence checks
 
-The standard local stdio tools provide bounded, stateless workflow-rule navigation and structural checks over caller-supplied facts. They do not maintain thread, project, Root, Worker, allocation, or checkpoint state between calls. The startup working directory scopes project-local read-only Memory helpers; it does not establish caller identity or authorization.
+The standard local stdio tools provide stateless structural checks over caller-supplied facts. They do not maintain thread, project, Root, Worker, allocation, or checkpoint state between calls. The startup working directory scopes project-local read-only Memory helpers; it does not establish caller identity or authorization.
 
 The separate output materializer is unavailable by default and requires trusted startup context, an independent operator grant, and matching per-call binding. See [Output materialization](../docs/skill/references/coding/layer-01-fundamental-concepts/execution-planning/output-materialization.md) and [caller context](CODEX_CALLER_CONTEXT.md) for the actual guard boundaries. Installed-package checks verify stdio discovery and bounded behavior.
 
 ## Required configuration for real API requests
 
-All six OpenAI client construction paths use the shared HTTPX2 client builder with explicit `trust_env=True`, preserving the SDK's connection limits and redirect defaults, each operation's timeout, and `max_retries=0`. It reads `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, including their lowercase forms, from the MCP process environment when creating a client. [HTTPX2 environment rules](https://pydantic.dev/docs/httpx2/api/environment_variables/) determine proxy selection and bypasses. `NO_PROXY` can allow a direct route; without proxy configuration, normal direct routing remains available. Invalid or unreachable proxies follow the existing safe API failure results; the server does not retry them through a direct route. Closing the SDK client also closes its HTTPX2 client, and an SDK construction failure closes the newly created HTTP client.
+All five OpenAI client construction paths use the shared HTTPX2 client builder with explicit `trust_env=True`, preserving the SDK's connection limits and redirect defaults, each operation's timeout, and `max_retries=0`. It reads `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, including their lowercase forms, from the MCP process environment when creating a client. [HTTPX2 environment rules](https://pydantic.dev/docs/httpx2/api/environment_variables/) determine proxy selection and bypasses. `NO_PROXY` can allow a direct route; without proxy configuration, normal direct routing remains available. Invalid or unreachable proxies follow the existing safe API failure results; the server does not retry them through a direct route. Closing the SDK client also closes its HTTPX2 client, and an SDK construction failure closes the newly created HTTP client.
 
 For an existing installation, update the tool, run `token-io-decoupling setup codex` to register/update both MCP executables and merge their forwarding names, then reload the MCP servers. Proxy variables must be present in the launching Codex process, not just an unrelated terminal. Setup persists names only and requires no proxy values as arguments. No system proxy or user configuration is changed merely by calling an API tool.
 
@@ -325,18 +324,12 @@ Build all eight wheels and source distributions from `mcp/`:
 uv build --all-packages --managed-python --python 3.14 --out-dir /tmp/token-io-dist
 ```
 
-The core package owns rule resources and its custom build hook. The canonical registry remains `mcp/rule-registry.json`; build output contains bounded excerpts from its English/Chinese owner headings. The independent version 1 fragment index and its fragment resources are built from authoritative owner sections with a shared fence-aware parser and normalization. Source and packaged resources therefore produce the same fragment text and hashes; the build does not hard-code a Skill installation path or borrow a neighboring checkout. Core sdists carry their own `rule_sources`. The default `token_io_decoupling_core.rules.RuleLoader` reads packaged snapshots; source development must explicitly supply the repository root. Editing Markdown does not update an installed wheel: rebuild and reinstall it.
-
-Rule loading trims leading/trailing whitespace before returning text and calculating context or policy hashes; internal whitespace is preserved. Source and packaged loaders therefore agree for the same registry and rule content even when a text resource has a final newline. This corrects older package hashes that included packaging whitespace. The existing `rules_get_context` call and output/hash remain unchanged when `context_version` is omitted. Any fragment-bundle extension such as `fragment_ids` or `max_chars` requires explicit `context_version=1`; unversioned extensions are rejected. Version 1 `max_chars` counts Unicode characters in fragment text (not tokens), defaults to 12,000, and is limited to 256–60,000; fragments are not truncated, and missing required content or insufficient budget is returned as incomplete. Bundle completion covers only the requested index dependency closure, not all task rules or linked owners. After upgrading, read current rule contexts and policy hashes again and re-evaluate affected stale results; do not rewrite historical records or reuse cached pre-upgrade hashes.
-
-The local Skill directory and the MCP tool environment are separate snapshots. `skills install/update` writes only the selected `~/.agents/skills/` installation; it does not change the MCP executable, packaged rules, or Codex registrations. The MCP does not import the installed Skill or its `_project/` supporting attachments. `rules_get_context.owner_path` identifies the canonical repository source under `docs/skill/`, not a path to resolve against the local Skill directory. `_project/` manifests and CI files are reference copies, not live server configuration. To keep instructions and server rules aligned, reinstall the same tool build, run `skills update`, reload the MCP servers, and start a fresh Agent session; separate updates can otherwise leave different snapshots active.
-
-The build also packages General rules in both languages for eight allowlisted owners: `child-role-selection`, `task-assignment`, `output-token-routing`, `session-role-ownership`, `decision-context-generation`, `workflow-routing-advice`, `candidate-compliance`, and `output-materialization`. The original five remain the delegation-policy allowlist. The three new owners supply optional version 1 fragments: `decision.workflow_routing_advice`, `implementation.candidate_compliance`, and `implementation.output_materialization`; the last depends on candidate compliance. The 17 Core checkpoint IDs and their default fragment roots remain unchanged. `tests/unit_tests/test_build_artifacts.py` verifies detached sdist-to-wheel builds and bilingual source/packaged text and hash parity.
+The service uses `mcp/rule-registry.json` and bilingual excerpts internally for evidence checks and rule freshness. Five standalone policies support decision tools. Builds extract rules from the checkout and tests compare source and packaged results. Skill and MCP installations remain independent.
 
 The launcher build regenerates its Skill snapshot zip when the Skill source markers and canonical compliance helper are present, so a matching old helper cannot hide changed documentation. A detached build without those sources requires a bundled snapshot with unique safe entry paths, valid CRCs, and all six required Skill/metadata/helper/loader/checker text entries containing non-whitespace UTF-8. It also checks helper parity when the canonical helper is available. This validates those required entries, not every document's semantics or completeness. Missing or invalid snapshots fail the build. Regression tests exercise fresh-source rebuilding, valid detached fallback, and CRC-valid snapshots with empty required entries.
 
 The [MCP CI workflow](../.github/workflows/mcp.yml) runs locked checks on managed Python 3.11 and 3.14 and a separate installed-wheel job. Export third-party build/runtime constraints with `uv export --no-emit-workspace` (plus `--all-groups` for builds or `--no-dev` for runtime). Workspace members are supplied by the local artifacts, not editable requirements. To install from the detached wheel set, use its directory as `--find-links` and install the root `token_io_decoupling-0.1.0-py3-none-any.whl`; retain the configured index for locked third-party dependencies. See CI for the complete commands.
 
-For temporary installation, set command-local `UV_TOOL_DIR` and `UV_TOOL_BIN_DIR` to absolute temporary directories. Run `tests/support/installed_stdio_smoke.py --cli /absolute/temporary/bin/token-io-decoupling` with the locked workspace interpreter. It starts the two separate MCP executables outside the checkout with an empty `PYTHONPATH`, verifies their exact inventories and binding rejection, checks both rule languages, and runs setup dry-run with an empty `PATH`. Source-root tool installation is checked separately. These results prove packaging and stdio behavior, not actual host binding or a GitHub Actions run.
+For temporary installation, set command-local `UV_TOOL_DIR` and `UV_TOOL_BIN_DIR` to absolute temporary directories. Run `tests/support/installed_stdio_smoke.py --cli /absolute/temporary/bin/token-io-decoupling` with the locked workspace interpreter. It starts the two separate MCP executables outside the checkout with an empty `PYTHONPATH`, verifies their exact inventories and binding rejection, and runs setup dry-run with an empty `PATH`. Source-root tool installation is checked separately. These results prove packaging and stdio behavior, not actual host binding or a GitHub Actions run.
 
 The [documentation workflow](../.github/workflows/multilingual-docs.yml) retains multilingual/link/route validators and scanner regressions; it prunes generated resources and environments while checking authored workspace documentation.

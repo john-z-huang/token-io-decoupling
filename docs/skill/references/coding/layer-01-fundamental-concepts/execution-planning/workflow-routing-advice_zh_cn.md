@@ -20,9 +20,7 @@
 
 ## Codex CLI / ChatGPT Desktop 特别优化指令
 
-当当前会话实际暴露并授权该能力时，`decide_decoupling_workflow` 接收 `payload.request` 下的有界请求。Schema 要求 `mode_locked: true` 和规范的 `mode_count`，以及其他全部必填字段和有界调用方证据；`stage` 为 `auto` 或受支持的显式阶段。`source_facts_hash` 必须与所提供事实匹配。应填写完整的当前 Schema，包括任务标识和摘要、语言、能力及约束记录、来源事实引用，以及适用时的出站数据声明；本节摘要不是完整 payload 字段清单。完成相关有界规则检查后，显式阶段在本地解析。只有存在来源事实、允许出站数据且配置能力允许时，`auto` 才可发出一次 Decisions 请求。工具会重新加载相关上下文并复核哈希，再返回简要建议。
-
-只有 `available` 是建议；`insufficient_evidence`、`blocked` 和 `stale` 需要直接审查，或刷新事实和规则。返回哈希不覆盖完整 Layer-04 路线，也不能证明路线未变；行动前须直接读取当前选定路线。结果不会重复输出完整规则。调用无状态，不执行工作流动作。API 错误经过限界处理，不暴露凭据或原始服务错误。运行时、模型和推理力度绑定见 [Runtime and Model Provider Support](../session-runtime/runtime-provider-support_zh_cn.md)。
+直接阅读当前路线和对应规则文档，依据任务证据判断所在阶段。所需规则无法读取时，停止依赖该规则的判断。
 
 ## Claude Code CLI / Claude Desktop 特别优化指令
 

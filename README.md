@@ -46,7 +46,7 @@ The [installer](scripts/install-codex-mcp.sh) installs or updates this checkout'
 - [Skill entry](docs/skill/SKILL.md): primary routing entry point.
 - [Coding references](docs/skill/references): independent Coding and shared protocol modules used by the workflows.
 - [Multilingual rules](MULTI_LINGUAL.md): bilingual documentation rules.
-- [Workflow architecture](docs/skill/WORKFLOW_ARCHITECTURE.md): stateless rule navigation and structural checks, plus the separately guarded optional output-materialization capability.
+- [Workflow architecture](docs/skill/WORKFLOW_ARCHITECTURE.md): stateless structural checks, plus the separately guarded optional output-materialization capability.
 - [MCP development guide](mcp/DEVELOPMENT.md): local Python checks and package builds.
 
 The stateless rule and workflow path requires no database, API credential, or network request. Optional semantic advice is disabled by default; every real API request must read both local `OPENAI_API_KEY` and `OPENAI_BASE_URL`, with missing values preventing the request. Follow the development guide for explicit enablement and testing. The public interfaces include local Memory reads, task-plan lifecycle, compliance preflight, routing, and stateless context/selection tools. Tool discovery establishes neither capability nor authorization. Optional output materialization remains unavailable without its trusted startup-injected authorization provider and separate grant.

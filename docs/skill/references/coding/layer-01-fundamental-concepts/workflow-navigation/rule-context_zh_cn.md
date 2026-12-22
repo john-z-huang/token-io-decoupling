@@ -15,7 +15,7 @@
 
 ## Codex CLI / ChatGPT Desktop 特别优化指令
 
-需要时使用 `rules_get_context` 定位当前注册规则上下文，再核验任何未覆盖的直接 owner。发现工具不代表身份或授权已成立。
+直接阅读当前路线和对应规则文档，依据任务证据判断所在阶段。所需规则无法读取时，停止依赖该规则的判断。
 
 ## Claude Code CLI / Claude Desktop 特别优化指令
 

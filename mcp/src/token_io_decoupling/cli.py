@@ -69,7 +69,9 @@ def _run_workflow(prog: str, argv: list[str]) -> int:
 
 
 def _run_tools(prog: str, argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog=prog, description="Start the aggregate tools MCP server.")
+    parser = argparse.ArgumentParser(
+        prog=prog, description="Start the protected output MCP server."
+    )
     try:
         package_version = version("token-io-decoupling")
     except PackageNotFoundError:

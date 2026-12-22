@@ -20,9 +20,7 @@ The stage-to-module correspondence is owned by the current Single-Agent or Multi
 
 ## Codex CLI / ChatGPT Desktop optimizations
 
-When the capability is exposed and authorized, `decide_decoupling_workflow` accepts a bounded request under `payload.request`. The schema requires `mode_locked: true` and the canonical `mode_count`, along with all other required fields and bounded caller-supplied evidence; `stage` is `auto` or an explicit supported stage. `source_facts_hash` must match the supplied facts. Populate the complete current schema, including task identifiers and summary, language, capability and constraint records, source-fact references, and outbound-data assertion where applicable; this summary is not an exhaustive payload field list. Explicit stages are resolved locally after bounded rule checks. `auto` may make one Decisions request only when source facts are present, outbound data is permitted, and the configured capability allows it. The tool reloads relevant context and rechecks hashes before returning compact advice.
-
-Only an `available` result is a suggestion; `insufficient_evidence`, `blocked`, and `stale` require direct review or refreshed facts/rules. Returned hashes do not cover the full Layer-04 route or prove it is unchanged; directly read the current selected route before acting. The result does not repeat full rules. The call is stateless and does not perform workflow actions. API failures are bounded and do not expose credentials or raw provider errors. Runtime/model and effort bindings remain in [Runtime and Model Provider Support](../session-runtime/runtime-provider-support.md).
+Read the current route and relevant rule documents directly. Determine the stage from task evidence. Stop dependent decisions if required rules are inaccessible.
 
 ## Claude Code CLI / Claude Desktop optimizations
 

@@ -32,22 +32,15 @@ class RuleResourcesBuildHook(BuildHookInterface):
                 raise RuntimeError("project root is not a verified Skill checkout")
             source_root = checkout_root
         registry = json.loads(registry_source.read_text(encoding="utf-8"))
-        context_index_source = source_root / "mcp" / "rule-context-index.json"
-        if not context_index_source.is_file():
-            raise RuntimeError("missing versioned rule context index")
-        context_index_source = _safe_source(source_root, "mcp/rule-context-index.json")
-        context_index = json.loads(context_index_source.read_text(encoding="utf-8"))
         sys.path.insert(0, str(project_root / "src"))
         try:
-            from token_io_decoupling_core.context_index_contract import validate_context_index
             from token_io_decoupling_core.owner_paths import (
-                OPTIONAL_FRAGMENT_OWNER_BINDINGS,
+                DELEGATION_POLICY_OWNERS,
                 OWNER_PATHS,
             )
             from token_io_decoupling_core.registry_contract import validate_supported_registry_shape
 
             validate_supported_registry_shape(registry)
-            validate_context_index(context_index, registry)
         except (ImportError, ValueError, TypeError, KeyError) as exc:
             raise RuntimeError(f"unsupported or malformed rule resources: {exc}") from exc
         finally:
@@ -56,8 +49,7 @@ class RuleResourcesBuildHook(BuildHookInterface):
         self._temporary = tempfile.TemporaryDirectory(prefix="token-io-rule-build-")
         staging_root = Path(self._temporary.name)
         force_include = build_data.setdefault("force_include", {})
-        source_files: set[Path] = {registry_source.resolve(), context_index_source.resolve()}
-        registry_nodes = {node["node_id"]: node for node in registry["nodes"]}
+        source_files: set[Path] = {registry_source.resolve()}
 
         for node in registry["nodes"]:
             node_id = node.get("node_id")
@@ -88,78 +80,21 @@ class RuleResourcesBuildHook(BuildHookInterface):
                     )
             node["resource_paths"] = packaged_paths
 
-        for fragment in context_index["fragments"]:
-            node = registry_nodes.get(fragment["node_id"])
-            if node is None:
-                raise RuntimeError(
-                    f"context fragment {fragment['fragment_id']} refers to unknown registry node"
-                )
-            owner_pairs = {
-                "en": (node.get("owner_path"), fragment["section_en"]),
-                "zh_cn": (
-                    node.get("owner_mirrors", {}).get("zh_cn", {}).get("path"),
-                    fragment["section_zh_cn"],
-                ),
-            }
-            owner_binding = OPTIONAL_FRAGMENT_OWNER_BINDINGS.get(fragment["fragment_id"])
-            if owner_binding is not None:
-                expected_node, owner_key = owner_binding
-                if fragment["node_id"] != expected_node:
-                    raise RuntimeError(
-                        f"controlled owner fragment {fragment['fragment_id']} "
-                        f"must belong to node {expected_node}"
-                    )
-                english_path = OWNER_PATHS[owner_key]
-                chinese_path = english_path.removesuffix(".md") + "_zh_cn.md"
-                owner_pairs = {
-                    "en": (english_path, fragment["section_en"]),
-                    "zh_cn": (chinese_path, fragment["section_zh_cn"]),
-                }
-            for language, (relative_path, heading) in owner_pairs.items():
-                source = _safe_source(source_root, relative_path)
-                excerpt = _extract_heading(
-                    source.read_text(encoding="utf-8"), heading, relative_path
-                )
-                resource_name = f"fragments/{fragment['fragment_id']}.{language}.md"
-                staged = staging_root / resource_name
-                staged.parent.mkdir(parents=True, exist_ok=True)
+        for owner in DELEGATION_POLICY_OWNERS:
+            relative = OWNER_PATHS[owner]
+            source = _safe_source(source_root, relative)
+            source_files.add(source)
+            excerpt = _extract_heading(
+                source.read_text(encoding="utf-8"), "General rules", relative
+            )
+            if self.target_name == "wheel":
+                staged = staging_root / "rules" / f"{owner}.en.md"
                 staged.write_text(excerpt + "\n", encoding="utf-8")
-                source_files.add(source)
-                if self.target_name == "wheel":
-                    force_include[str(staged)] = (
-                        f"token_io_decoupling_core/_resources/{resource_name}"
-                    )
-
-        for owner in OWNER_PATHS:
-            for language, _suffix, heading in (
-                ("en", "", "General rules"),
-                ("zh_cn", "_zh_cn", "通用规范"),
-            ):
-                relative = OWNER_PATHS.get(owner)
-                if not isinstance(relative, str):
-                    raise RuntimeError(f"missing mapped Layer-01 owner path: {owner}")
-                if language == "zh_cn":
-                    relative = relative.removesuffix(".md") + "_zh_cn.md"
-                source = _safe_source(source_root, relative)
-                excerpt = _extract_heading(source.read_text(encoding="utf-8"), heading, relative)
-                staged = staging_root / "rules" / f"{owner}.{language}.md"
-                staged.parent.mkdir(parents=True, exist_ok=True)
-                staged.write_text(excerpt + "\n", encoding="utf-8")
-                source_files.add(source)
-                if self.target_name == "wheel":
-                    force_include[str(staged)] = (
-                        f"token_io_decoupling_core/_resources/rules/{owner}.{language}.md"
-                    )
+                force_include[str(staged)] = (
+                    f"token_io_decoupling_core/_resources/rules/{staged.name}"
+                )
 
         if self.target_name == "wheel":
-            staged_context_index = staging_root / "context-index.json"
-            staged_context_index.write_text(
-                json.dumps(context_index, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
-            force_include[str(staged_context_index)] = (
-                "token_io_decoupling_core/_resources/context-index.json"
-            )
             staged_registry = staging_root / "registry.json"
             staged_registry.write_text(
                 json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

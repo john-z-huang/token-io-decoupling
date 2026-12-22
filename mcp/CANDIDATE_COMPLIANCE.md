@@ -41,4 +41,3 @@ A passing preflight establishes only that the returned checks passed for the sup
 - [Codex caller matching](CODEX_CALLER_CONTEXT.md)
 - [MCP development guide](DEVELOPMENT.md)
 - [Task plan lifecycle tools](TASK_PLAN_TOOLS.md)
-- [Decoupling workflow routing](WORKFLOW_ROUTING.md)

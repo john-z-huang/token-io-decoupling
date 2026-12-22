@@ -16,7 +16,6 @@ from token_io_decoupling_workflow import (
     decisions,
     delegation_decisions,
     materialization_templates,
-    workflow_routing,
 )
 from token_io_decoupling_workflow.openai_client import make_openai_client
 
@@ -34,7 +33,6 @@ _FACTORIES = (
         materialization_templates.TIMEOUT_SECONDS,
         False,
     ),
-    (workflow_routing.WorkflowRouter, workflow_routing.DECISIONS_TIMEOUT_SECONDS, True),
 )
 _PROXY_ENV_NAMES = (
     "HTTP_PROXY",

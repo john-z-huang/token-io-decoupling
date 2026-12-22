@@ -8,6 +8,9 @@ from pathlib import Path
 from typing import Any, cast
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.server import Context
+from pydantic import ValidationError
 from token_io_decoupling_core.binding import BindingError, BindingProvider, DenyingBindingProvider
 from token_io_decoupling_core.codex_context import CodexCallerBoundProvider
 from token_io_decoupling_core.rules import RuleLoader
@@ -38,14 +41,28 @@ from token_io_decoupling_workflow.output_materialization import (
 )
 from token_io_decoupling_workflow.serena_memory import SerenaMemoryReadService
 from token_io_decoupling_workflow.task_plan_core import TaskPlanService
-from token_io_decoupling_workflow.tools import register_workflow_tools
+from token_io_decoupling_workflow.tools import register_output_tool, register_workflow_tools
+
+
+class _OutputServer(MCPServer[Any]):
+    """Keep rejected output payloads out of transport errors."""
+
+    async def call_tool(
+        self, name: str, arguments: dict[str, Any], context: Context | None = None
+    ) -> Any:
+        try:
+            return await super().call_tool(name, arguments, context)
+        except ToolError as error:
+            if isinstance(error.__cause__, ValidationError):
+                raise ToolError("Invalid tool arguments. Check the input schema.") from None
+            raise
 
 
 def _build_server(
     *,
     name: str,
     allowed_tools: frozenset[str],
-    with_development_tools: bool,
+    with_worker_tools: bool,
     binding_provider: BindingProvider | None = None,
     require_bound: bool = False,
     require_codex_context: bool = False,
@@ -58,14 +75,6 @@ def _build_server(
 ) -> MCPServer[Any]:
     local = binding_provider is None
     provider = binding_provider or DenyingBindingProvider()
-    registry_resource = resources.files("token_io_decoupling_core").joinpath(
-        "_resources", "registry.json"
-    )
-    rules = (
-        RuleLoader()
-        if registry_resource.is_file()
-        else RuleLoader(repository_root=Path(__file__).resolve().parents[3])
-    )
     if task_plan_service is not None and not isinstance(task_plan_service, TaskPlanService):
         raise TypeError("task_plan_service must be a TaskPlanService")
     if serena_memory_service is not None and not isinstance(
@@ -83,17 +92,11 @@ def _build_server(
     if require_codex_context and not embedded and not local:
         raise BindingError("Codex caller matching requires a usable bound identity")
 
-    server_type = MCPServer
-    development = None
-    description = workflow_server_description()
-    instructions = workflow_server_instructions()
-    if with_development_tools:
-        # The pinned upstream revision owns validation-error redaction and tool registrations.
-        from dev_workflow_standards_tools import server as development
-
-        server_type = development._SafeMCPServer
-        description = tools_server_description() + " " + development.SERVER_DESCRIPTION
-        instructions = tools_server_instructions() + " " + development.SERVER_INSTRUCTIONS
+    server_type = _OutputServer if with_worker_tools else MCPServer
+    description = tools_server_description() if with_worker_tools else workflow_server_description()
+    instructions = (
+        tools_server_instructions() if with_worker_tools else workflow_server_instructions()
+    )
     server = server_type(
         name=name,
         version="0.1.0",
@@ -102,9 +105,6 @@ def _build_server(
     )
 
     state_provider = CodexCallerBoundProvider(provider) if require_codex_context else provider
-    config = decisions_config or DecisionsRuntimeConfig()
-    advisor = DecisionsAdvisor(rules, config, client_factory=decisions_client_factory)
-    task_plans = task_plan_service if task_plan_service is not None else TaskPlanService()
     output_materializer = (
         OutputMaterializationService(
             authorization_provider=output_materializer_config.authorization_provider,
@@ -112,23 +112,11 @@ def _build_server(
             config=output_materializer_config,
         )
         if (
-            with_development_tools
+            with_worker_tools
             and output_materializer_config is not None
             and compliance_service is not None
         )
         else None
-    )
-    output_materialization_details = (
-        output_materializer.capability()
-        if output_materializer is not None
-        else {
-            "status": "unavailable",
-            "reason_code": (
-                "output_materializer_or_preflight_not_configured"
-                if output_materializer_config is not None and compliance_service is None
-                else "output_materializer_not_configured"
-            ),
-        }
     )
     registrar = ToolRegistrar(
         server,
@@ -138,30 +126,33 @@ def _build_server(
         require_codex_context=require_codex_context,
         bound_role_for=_bound_role,
     )
-    register_workflow_tools(
-        registrar,
-        task_plan_service=task_plans,
-        serena_memory_service=serena_memory_service,
-        compliance_service=compliance_service,
-        rules=rules,
-        advisor=advisor,
-        decisions_config=decisions_config,
-        provider=provider,
-        embedded=embedded,
-        require_codex_context=require_codex_context,
-        binding_details=_binding_details,
-        output_materialization_details=output_materialization_details,
-        output_materializer=output_materializer,
-    )
-    if development is not None:
-        for register in (
-            development.register_git_tools,
-            development.register_repository_tools,
-            development.register_github_tools,
-            development.register_codex_session_fact_tools,
-            development.register_ai_workflow_tools,
-        ):
-            register(server)
+    if with_worker_tools:
+        register_output_tool(registrar, provider, output_materializer)
+    else:
+        registry_resource = resources.files("token_io_decoupling_core").joinpath(
+            "_resources", "registry.json"
+        )
+        rules = (
+            RuleLoader()
+            if registry_resource.is_file()
+            else RuleLoader(repository_root=Path(__file__).resolve().parents[3])
+        )
+        config = decisions_config or DecisionsRuntimeConfig()
+        advisor = DecisionsAdvisor(rules, config, client_factory=decisions_client_factory)
+        task_plans = task_plan_service if task_plan_service is not None else TaskPlanService()
+        register_workflow_tools(
+            registrar,
+            task_plan_service=task_plans,
+            serena_memory_service=serena_memory_service,
+            compliance_service=compliance_service,
+            rules=rules,
+            advisor=advisor,
+            decisions_config=decisions_config,
+            provider=provider,
+            embedded=embedded,
+            require_codex_context=require_codex_context,
+            binding_details=_binding_details,
+        )
     discovered = [tool.name for tool in server._tool_manager.list_tools()]
     actual = set(discovered)
     if len(discovered) != len(actual) or actual != allowed_tools:
@@ -189,7 +180,7 @@ def create_workflow_server(
     return _build_server(
         name=WORKFLOW_SERVER_NAME,
         allowed_tools=WORKFLOW_TOOLS,
-        with_development_tools=False,
+        with_worker_tools=False,
         binding_provider=binding_provider,
         require_bound=require_bound,
         require_codex_context=require_codex_context,
@@ -209,11 +200,11 @@ def create_tools_server(
     compliance_service: CompliancePreflightService | None = None,
     output_materializer_config: OutputMaterializerConfig | None = None,
 ) -> MCPServer[Any]:
-    """Create the fixed local aggregate tools stdio server."""
+    """Create the fixed local worker tools stdio server."""
     return _build_server(
         name=TOOLS_SERVER_NAME,
         allowed_tools=TOOLS_SERVER_TOOLS,
-        with_development_tools=True,
+        with_worker_tools=True,
         binding_provider=binding_provider,
         require_bound=require_bound,
         require_codex_context=require_codex_context,

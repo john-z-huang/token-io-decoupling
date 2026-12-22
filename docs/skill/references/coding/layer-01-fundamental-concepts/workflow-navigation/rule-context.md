@@ -15,7 +15,7 @@ Keep navigation bounded to the current judgment. Do not scan the whole repositor
 
 ## Codex CLI / ChatGPT Desktop optimizations
 
-Use `rules_get_context` to locate the current registered rule context when useful, then verify any uncovered direct owner. Tool discovery does not establish identity or authority.
+Read the current route and relevant rule documents directly. Determine the stage from task evidence. Stop dependent decisions if required rules are inaccessible.
 
 ## Claude Code CLI / Claude Desktop optimizations
 

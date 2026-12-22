@@ -14,7 +14,7 @@ Stateless structural checks cannot substitute for direct-owner review, evidence 
 
 ## Codex CLI / ChatGPT Desktop optimizations
 
-When `rules_get_context` or a structural evaluation tool is unavailable, continue by reading the current owner documents directly if that content is accessible; record the limitation. If the authoritative owner is unavailable, block the dependent judgment. Do not select an alternate persisted workflow backend or assume the unavailable result is a pass.
+When a structural evaluation tool is unavailable, continue by reading the current owner documents directly if that content is accessible; record the limitation. If the authoritative owner is unavailable, block the dependent judgment. Do not select an alternate persisted workflow backend or assume the unavailable result is a pass.
 
 ## Claude Code CLI / Claude Desktop optimizations
 

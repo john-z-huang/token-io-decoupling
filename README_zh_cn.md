@@ -46,7 +46,7 @@ bash scripts/install-codex-mcp.sh
 - [Skill 入口](docs/skill/SKILL_zh_cn.md)：主要路由入口。
 - [Coding reference](docs/skill/references)：由工作流组合使用的独立 Coding 模块和共享协议模块。
 - [多语言规则](MULTI_LINGUAL_zh_cn.md)：双语文档规则。
-- [工作流架构](docs/skill/WORKFLOW_ARCHITECTURE_zh_cn.md)：无状态规则导航与结构检查，以及单独守卫的可选输出物化能力。
+- [工作流架构](docs/skill/WORKFLOW_ARCHITECTURE_zh_cn.md)：无状态结构检查，以及单独守卫的可选输出物化能力。
 - [MCP 开发指南](mcp/DEVELOPMENT_zh_cn.md)：本地 Python 检查与包构建。
 
 无状态规则与工作流路径无需数据库、API 凭据或网络请求。可选语义建议默认关闭；每次真实 API 请求都必须读取本地 `OPENAI_API_KEY` 与 `OPENAI_BASE_URL`，缺失时不得请求。显式启用与测试方法见开发指南。公共接口包括本地 Memory 读取、任务计划生命周期、合规预检、路由及无状态上下文/选择工具。发现工具不证明能力或授权。未配置可信启动注入式授权 provider 和独立 grant 时，可选输出物化仍不可用。

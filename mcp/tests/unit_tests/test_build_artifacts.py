@@ -13,7 +13,7 @@ from urllib.parse import unquote
 
 import pytest
 from token_io_decoupling_core.compliance_core import PAIR_ROOTS, mirror_path
-from token_io_decoupling_core.owner_paths import DELEGATION_POLICY_OWNERS, OWNER_PATHS
+from token_io_decoupling_core.owner_paths import DELEGATION_POLICY_OWNERS
 from token_io_decoupling_core.rules import RuleLoader
 
 DETACHED_SKILL_REQUIRED_TEXT_ENTRIES = (
@@ -82,44 +82,15 @@ def test_detached_core_sdist_builds_bilingual_rule_resources(tmp_path: Path) -> 
     registry = json.loads(
         (detached_project / "rule_sources" / "mcp" / "rule-registry.json").read_text()
     )
-    assert (detached_project / "rule_sources" / "mcp" / "rule-context-index.json").is_file()
+    assert not (detached_project / "rule_sources" / "mcp" / "rule-context-index.json").exists()
     assert registry["nodes"]
     source_loader = RuleLoader(repository_root=workspace.parent)
-    control_bundle = source_loader.load_context_bundle("control")
-    assert control_bundle.required_fragment_ids == [
-        "control.checkpoint",
-        "slice.interaction_slice",
-        "contract.actions",
-        "contract.pass",
-        "contract.boundary",
-    ]
-    optional_context_requests = (
-        ("decision", "decision.workflow_routing_advice"),
-        ("implementation", "implementation.candidate_compliance"),
-        ("implementation", "implementation.output_materialization"),
-    )
-    for node_id, fragment_id in optional_context_requests:
-        assert fragment_id not in source_loader.load_context_bundle(node_id).required_fragment_ids
     baseline = {
         "contexts": {
             f"{node['node_id']}:{language}": source_loader.load_context(
                 node["node_id"], language=language
             ).model_dump(mode="json")
             for node in registry["nodes"]
-            for language in ("en", "zh_cn")
-        },
-        "bundles": {
-            f"{node}:{language}": source_loader.load_context_bundle(
-                node, language=language
-            ).model_dump(mode="json")
-            for node in ("contract", "control")
-            for language in ("en", "zh_cn")
-        },
-        "optional_bundles": {
-            f"{node_id}:{fragment_id}:{language}": source_loader.load_context_bundle(
-                node_id, language=language, fragment_ids=[fragment_id]
-            ).model_dump(mode="json")
-            for node_id, fragment_id in optional_context_requests
             for language in ("en", "zh_cn")
         },
         "policies": {
@@ -149,36 +120,22 @@ def test_detached_core_sdist_builds_bilingual_rule_resources(tmp_path: Path) -> 
     with zipfile.ZipFile(wheel_path) as wheel:
         members = set(wheel.namelist())
         assert "token_io_decoupling_core/_resources/registry.json" in members
-        assert "token_io_decoupling_core/_resources/context-index.json" in members
+        assert not any("/_resources/fragments/" in name for name in members)
         assert "token_io_decoupling_core/owner_paths.py" in members
         rule_resources = {
             name
             for name in members
             if name.startswith("token_io_decoupling_core/_resources/rules/")
         }
-        assert len(rule_resources) == 2 * len(registry["nodes"]) + 2 * len(OWNER_PATHS)
-        fragment_resources = {
-            name
-            for name in members
-            if name.startswith("token_io_decoupling_core/_resources/fragments/")
-        }
-        context_index = json.loads(
-            (detached_project / "rule_sources" / "mcp/rule-context-index.json").read_text()
-        )
-        assert len(fragment_resources) == 2 * len(context_index["fragments"])
         assert not any("environment." in name for name in rule_resources)
-        expected_delegation_owners = {
-            f"token_io_decoupling_core/_resources/rules/{owner}.{language}.md"
+        assert rule_resources == {
+            f"token_io_decoupling_core/_resources/rules/{node['node_id']}.{language}.md"
+            for node in registry["nodes"]
+            for language in ("en", "zh_cn")
+        } | {
+            f"token_io_decoupling_core/_resources/rules/{owner}.en.md"
             for owner in DELEGATION_POLICY_OWNERS
-            for language in ("en", "zh_cn")
         }
-        assert expected_delegation_owners <= rule_resources
-        expected_owner_resources = {
-            f"token_io_decoupling_core/_resources/rules/{owner}.{language}.md"
-            for owner in OWNER_PATHS
-            for language in ("en", "zh_cn")
-        }
-        assert expected_owner_resources <= rule_resources
         assert not any(name.startswith("token_io_decoupling_mcp/_resources/") for name in members)
 
     packaged_owner_check = r"""
@@ -195,27 +152,12 @@ from token_io_decoupling_core.owner_paths import OWNER_PATHS
 mapped_owner = OWNER_PATHS["child-role-selection"]
 assert mapped_owner.endswith("delegation/child-role-selection.md")
 
-markers = {
-    "child-role-selection": ("Role Decisions instructions", "职责 Decisions 指令"),
-    "task-assignment": ("Child-selection Decisions instructions", "子代理选择 Decisions 指令"),
-    "output-token-routing": ("Output-token Decisions instructions", "Output Token Decisions 指令"),
-    "session-role-ownership": ("Primary Output Role", "Primary 输出角色"),
-    "decision-context-generation": ("Source and provenance boundary", "来源和 provenance 边界"),
-}
 resources = files("token_io_decoupling_core").joinpath("_resources", "rules")
 loader = RuleLoader()
 baseline = json.loads(Path(sys.argv[2]).read_text())
 for key, expected in baseline["contexts"].items():
     node, language = key.split(":")
     assert loader.load_context(node, language=language).model_dump(mode="json") == expected
-for key, expected in baseline["bundles"].items():
-    node, language = key.split(":")
-    assert loader.load_context_bundle(node, language=language).model_dump(mode="json") == expected
-for key, expected in baseline["optional_bundles"].items():
-    node, fragment, language = key.split(":")
-    assert loader.load_context_bundle(
-        node, language=language, fragment_ids=[fragment]
-    ).model_dump(mode="json") == expected
 assert loader.load_context("contract").next_checkpoint_ids == ["mode"]
 try:
     loader.load_context("environment")
@@ -223,11 +165,8 @@ except UnknownRuleNodeError:
     pass
 else:
     raise AssertionError("retired environment checkpoint remains active")
-for owner, (english_marker, chinese_marker) in markers.items():
+for owner in baseline["policies"]:
     english = resources.joinpath(f"{owner}.en.md").read_text(encoding="utf-8")
-    chinese = resources.joinpath(f"{owner}.zh_cn.md").read_text(encoding="utf-8")
-    assert english_marker in english
-    assert chinese_marker in chinese
     loaded, digest = loader.load_delegation_policy(owner)
     assert loaded == english.strip()
     assert digest == hashlib.sha256(loaded.encode("utf-8")).hexdigest()
@@ -296,7 +235,7 @@ def test_workspace_builds_four_wheels_with_disjoint_files(tmp_path: Path) -> Non
         bundle_names = set(bundle.namelist())
         projected_guides = {
             f"_project/mcp/{guide}{suffix}"
-            for guide in ("WORKFLOW_ROUTING", "CANDIDATE_COMPLIANCE", "OUTPUT_MATERIALIZATION")
+            for guide in ("CANDIDATE_COMPLIANCE", "OUTPUT_MATERIALIZATION")
             for suffix in (".md", "_zh_cn.md")
         }
         assert projected_guides <= bundle_names

@@ -182,20 +182,6 @@ def test_evaluation_uses_selected_language_rule_hash() -> None:
     )
 
 
-def test_fragment_bundle_hash_is_not_checkpoint_rule_hash() -> None:
-    rules = _rules()
-    node_id = CheckpointNode.TASK_INTENT.value
-    submission = _complete_submission(CheckpointNode.TASK_INTENT)
-    full_context = rules.load_context(node_id, language="en")
-    fragment_bundle = rules.load_context_bundle(node_id, language="en")
-
-    assert fragment_bundle.context_hash != full_context.context_hash
-    result = evaluate_checkpoint(
-        submission, rules=rules, language="en", expected_rule_hash=fragment_bundle.context_hash
-    )
-    assert result.reason == "stale_rule_hash"
-
-
 def test_evaluation_payload_bounds_current_facts_and_language() -> None:
     base = {
         "node_id": CheckpointNode.CONTRACT.value,

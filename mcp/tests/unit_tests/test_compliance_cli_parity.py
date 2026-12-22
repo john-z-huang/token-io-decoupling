@@ -129,7 +129,6 @@ def test_runtime_and_cli_share_explicit_mcp_document_pairs(tmp_path: Path) -> No
         "mcp/CANDIDATE_COMPLIANCE.md",
         "mcp/DEVELOPMENT.md",
         "mcp/TASK_PLAN_TOOLS.md",
-        "mcp/WORKFLOW_ROUTING.md",
     }
     assert expected <= set(PAIR_ROOTS)
     assert all(is_bilingual_document(path) for path in expected)

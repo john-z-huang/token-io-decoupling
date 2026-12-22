@@ -23,7 +23,7 @@ def binding_details(provider: BindingProvider) -> dict[str, str]:
             "unverified",
             "provider_not_configured",
             "No trusted host binding provider is configured; no probe was attempted.",
-            "Stateless rule navigation remains available; identity-bound operations are "
+            "Stateless checks remain available; identity-bound operations are "
             "unavailable until a trusted provider is injected.",
         )
         diagnostic["source"] = "server.default_provider"

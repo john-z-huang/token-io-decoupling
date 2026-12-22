@@ -41,4 +41,3 @@
 - [Codex 调用方匹配](CODEX_CALLER_CONTEXT_zh_cn.md)
 - [MCP 开发指南](DEVELOPMENT_zh_cn.md)
 - [任务计划生命周期工具](TASK_PLAN_TOOLS_zh_cn.md)
-- [Decoupling 工作流路由](WORKFLOW_ROUTING_zh_cn.md)

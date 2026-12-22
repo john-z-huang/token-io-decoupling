@@ -38,8 +38,8 @@ MCP 运行时由两个分别安装的可执行程序组成。每个程序都不�
 
 | MCP 可执行程序 / Codex 注册名 | 工具 |
 | --- | --- |
-| `token-io-decoupling-workflow` | 17 个无状态工作流能力、规则、规划、路由和评估工具。 |
-| `token-io-decoupling-tools` | 共 34 个工具：33 个开发工作流工具和 `materialize_decoupled_output`；见[两个 MCP 程序与 Codex 注册](TOOLS_REGISTRATION_zh_cn.md)。 |
+| `token-io-decoupling-workflow` | 15 个能力诊断、任务计划、记忆、合规、决策与证据校验工具。 |
+| `token-io-decoupling-tools` | 仅 `materialize_decoupled_output`；见[两个 MCP 程序与 Codex 注册](TOOLS_REGISTRATION_zh_cn.md)。 |
 
 使用一次 setup 命令注册两个可执行程序：
 
@@ -54,7 +54,6 @@ codex mcp add token-io-decoupling-workflow -- /absolute/path/to/token-io-decoupl
 codex mcp add token-io-decoupling-tools -- /absolute/path/to/token-io-decoupling-tools
 ```
 
-`decide_decoupling_workflow` 的有界请求、路由选择、哈希和结果契约见[Decoupling 工作流路由](WORKFLOW_ROUTING_zh_cn.md)。
 
 只读工具 `validate_decoupling_compliance` 按操作员配置的 checkout 检查有界候选覆盖层。其请求、结果、启动 factory 和明确限制见[候选内容合规预检](CANDIDATE_COMPLIANCE_zh_cn.md)。它不授权或应用写入，也不替代仓库检查或最终验收。
 
@@ -121,7 +120,7 @@ uv tool install --force --reinstall --managed-python --python 3.14 --find-links 
 
 ### 标准安装可用范围
 
-标准安装通过本地 stdio 提供有界、无状态的规则导航及对调用方事实的结构校验，另提供单独配置的任务计划服务和具有各自文档化依赖的其他工具。这些公共规则/导航操作不需要线程 metadata、Root/Worker 登记或持久化工作流状态。只读 Memory 辅助工具仅限启动项目已有的 `.serena/memories/` 文件。除非配置可信 provider 和独立逐调用授权，否则输出 materializer 不可用。API 工具需要两个非空白 API 环境变量及逐调用出站授权。发现不代表已配置或已授权。
+标准安装通过本地 stdio 提供无状态的对调用方事实的结构校验，另提供单独配置的任务计划服务和具有各自文档化依赖的其他工具。这些结构校验不需要线程 metadata、Root/Worker 登记或持久化工作流状态。只读 Memory 辅助工具仅限启动项目已有的 `.serena/memories/` 文件。除非配置可信 provider 和独立逐调用授权，否则输出 materializer 不可用。API 工具需要两个非空白 API 环境变量及逐调用出站授权。发现不代表已配置或已授权。
 
 确保 Codex CLI 位于 `PATH` 后，一次注册两个 MCP 可执行程序：
 
@@ -236,15 +235,15 @@ Codex 自身的环境中必须持有这两个非空白 API 变量，以及需要
 
 
 
-## 本地 stdio 工作流导航
+## 本地 stdio 证据校验
 
-标准本地 stdio 工具提供有界、无状态的工作流规则导航，以及对调用方提供事实的结构校验。它们不会在调用之间维护线程、项目、Root、Worker、allocation 或检查点状态。启动工作目录限定项目本地只读 Memory 辅助工具的范围；它不建立调用方身份或授权。
+标准本地 stdio 工具提供对调用方提供事实的结构校验。它们不会在调用之间维护线程、项目、Root、Worker、allocation 或检查点状态。启动工作目录限定项目本地只读 Memory 辅助工具的范围；它不建立调用方身份或授权。
 
 单独的输出 materializer 默认不可用，须具备可信启动上下文、独立操作员授权及匹配的逐次调用绑定。实际 guard 边界见[输出物化](../docs/skill/references/coding/layer-01-fundamental-concepts/execution-planning/output-materialization_zh_cn.md)和[调用方上下文](CODEX_CALLER_CONTEXT_zh_cn.md)。安装包检查验证 stdio 发现及有界行为。
 
 ## 真实 API 请求的必需配置
 
-六处 OpenAI 客户端构造路径均使用共享 HTTPX2 客户端构建函数，显式设置 `trust_env=True`，保留 SDK 的连接数限制及重定向默认值、各操作的 timeout 和 `max_retries=0`。每次创建客户端时，从 MCP 进程环境读取 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY` 和 `NO_PROXY`，包括对应的小写形式。代理选择和绕过行为遵循 [HTTPX2 环境变量规则](https://pydantic.dev/docs/httpx2/api/environment_variables/)。`NO_PROXY` 可允许直连；未配置代理时仍可使用正常的直连路径。代理无效或不可达时沿用现有的安全 API 失败结果，服务不会改为直连重试。关闭 SDK 客户端时一并关闭 HTTPX2 客户端；SDK 构造失败时也会关闭刚创建的 HTTP 客户端。
+五处 OpenAI 客户端构造路径均使用共享 HTTPX2 客户端构建函数，显式设置 `trust_env=True`，保留 SDK 的连接数限制及重定向默认值、各操作的 timeout 和 `max_retries=0`。每次创建客户端时，从 MCP 进程环境读取 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY` 和 `NO_PROXY`，包括对应的小写形式。代理选择和绕过行为遵循 [HTTPX2 环境变量规则](https://pydantic.dev/docs/httpx2/api/environment_variables/)。`NO_PROXY` 可允许直连；未配置代理时仍可使用正常的直连路径。代理无效或不可达时沿用现有的安全 API 失败结果，服务不会改为直连重试。关闭 SDK 客户端时一并关闭 HTTPX2 客户端；SDK 构造失败时也会关闭刚创建的 HTTP 客户端。
 
 已有安装应更新工具、运行 `token-io-decoupling setup codex` 合并新增的转发变量名，再重新加载 MCP 服务。代理变量必须存在于启动服务的 Codex 进程环境中，只在其他终端设置并不生效。Setup 仅保存变量名，不需要通过参数提供代理值。单独调用 API 工具不会修改系统代理或用户配置。
 
@@ -323,18 +322,12 @@ TOKEN_IO_RUN_OFFICIAL_API=1 uv run --managed-python --locked -- pytest tests/rea
 uv build --all-packages --managed-python --python 3.14 --out-dir /tmp/token-io-dist
 ```
 
-规则资源及自定义构建 Hook 由 core 包负责。Canonical 注册表仍为 `mcp/rule-registry.json`；构建产物包含其英文/中文 owner 标题的有界摘录。独立的片段索引 v1 及其片段资源使用共享的 fence-aware parser 和规范化，从权威 owner 章节构建。因此源码与打包资源会产生相同的片段正文和 Hash；构建不会硬编码 Skill 安装路径，也不会借用相邻 checkout。Core sdist 携带自己的 `rule_sources`。默认 `token_io_decoupling_core.rules.RuleLoader` 读取打包快照；源码开发必须明确提供仓库根目录。修改 Markdown 不会更新已安装的 wheel，需要重新构建和安装。
-
-规则加载会在返回文本及计算上下文或策略哈希之前去除首尾空白，保留正文内部空白。因此，当注册表和规则内容相同时，即使资源文件带有末尾换行，源码与打包加载器的结果仍一致。这修正了旧安装包将打包空白计入哈希的行为。未提供 `context_version` 时，现有 `rules_get_context` 调用及其输出/Hash 保持不变。`fragment_ids` 或 `max_chars` 等片段 bundle 扩展必须显式带 `context_version=1`；无版本的扩展会被拒绝。版本 1 的 `max_chars` 按片段正文的 Unicode 字符计数（不是 token），默认 12,000，范围为 256–60,000；片段不会被截断，必需内容缺失或预算不足时会返回不完整状态。bundle 完整仅覆盖请求的索引依赖闭包，不代表已读取全部任务规则或链接 owner。升级后应重新读取当前规则上下文和策略哈希，重新评估受影响的过期结果；不要改写历史记录或复用升级前缓存的哈希。
-
-本地 Skill 目录与 MCP 工具环境是独立快照。`skills install/update` 仅写入选定的 `~/.agents/skills/` 安装，不修改 MCP 可执行程序、打包规则或 Codex 注册项。MCP 不导入已安装 Skill 或其 `_project/` 支持附件。`rules_get_context.owner_path` 标识 `docs/skill/` 下的 canonical 仓库源文件，不应拼接到本地 Skill 目录来定位文件。`_project/` 中的清单及 CI 文件仅为参考副本，不是 Server 的实际配置。要让指令与 Server 规则同步，应重新安装同一构建版本的工具、执行 `skills update`、重新加载 MCP Server 并启动新的 Agent 会话；分别更新可能使不同快照同时生效。
-
-构建还打包八个允许列表 owner 的英中通用规范：`child-role-selection`、`task-assignment`、`output-token-routing`、`session-role-ownership`、`decision-context-generation`、`workflow-routing-advice`、`candidate-compliance` 和 `output-materialization`。原有五个仍是委派策略允许列表。新增三个 owner 提供可选的版本 1 片段：`decision.workflow_routing_advice`、`implementation.candidate_compliance` 和 `implementation.output_materialization`，最后一项依赖候选合规预检。17 个 Core 检查点 ID 及其默认片段根保持不变。`tests/unit_tests/test_build_artifacts.py` 验证脱离仓库的 sdist 到 wheel 构建，以及英中源码/打包正文与哈希一致性。
+规则注册表 `mcp/rule-registry.json` 和双语规则摘录仅供服务内部核对检查点证据及判断规则是否变化。另有五份独立策略供决策工具使用。构建从当前仓库提取规则，测试核对源码和打包结果。Skill 安装与 MCP 安装相互独立。
 
 Skill 源码标记与 canonical 合规 helper 均存在时，launcher 构建会重新生成 Skill 快照 zip，避免相同的旧 helper 掩盖文档变化。缺少这些源码的脱离仓库构建必须具有内含快照：条目路径安全且唯一、CRC 有效，六个必需的 Skill/元数据/helper/loader/checker 文本条目均为含有非空白内容的 UTF-8。canonical helper 可用时还核对其字节一致性。这些检查验证上述必需条目，不证明每份文档的语义或完整性。快照缺失或无效会使构建失败。回归测试覆盖当前源码重建、有效的脱离源码回退，以及 CRC 有效但必需条目为空的快照。
 
 [MCP CI 工作流](../.github/workflows/mcp.yml)在托管 Python 3.11 和 3.14 上执行锁定检查，并有独立的安装版 wheel job。用 `uv export --no-emit-workspace` 导出第三方构建/运行时约束，构建再加 `--all-groups`，运行时再加 `--no-dev`。Workspace 成员由本地产物提供，不作为 editable requirements 导出。从脱离仓库的 wheel 集安装时，以产物目录作为 `--find-links`，安装根包 `token_io_decoupling-0.1.0-py3-none-any.whl`；保留已配置的索引以解析锁定的第三方依赖。完整命令见 CI。
 
-临时安装使用命令局部的 `UV_TOOL_DIR` 和 `UV_TOOL_BIN_DIR`，均指向临时绝对目录。用锁定的 workspace 解释器运行 `tests/support/installed_stdio_smoke.py --cli /absolute/temporary/bin/token-io-decoupling`。脚本在 checkout 外、空 `PYTHONPATH` 下启动两个独立 MCP 可执行程序，核验各自的精确清单与绑定拒绝，检查两种语言规则，并在空 `PATH` 下运行 setup dry-run。源码根项目的 tool 安装另行检查。这些结果证明包与 stdio 行为，不证明实际宿主绑定或 GitHub Actions 已运行。
+临时安装使用命令局部的 `UV_TOOL_DIR` 和 `UV_TOOL_BIN_DIR`，均指向临时绝对目录。用锁定的 workspace 解释器运行 `tests/support/installed_stdio_smoke.py --cli /absolute/temporary/bin/token-io-decoupling`。脚本在 checkout 外、空 `PYTHONPATH` 下启动两个独立 MCP 可执行程序，核验各自的精确清单与绑定拒绝，并在空 `PATH` 下运行 setup dry-run。源码根项目的 tool 安装另行检查。这些结果证明包与 stdio 行为，不证明实际宿主绑定或 GitHub Actions 已运行。
 
 [文档工作流](../.github/workflows/multilingual-docs.yml)保留多语言、链接、路线验证器及扫描器回归；遍历时剪枝生成资源与环境，同时检查手写的 workspace 文档。

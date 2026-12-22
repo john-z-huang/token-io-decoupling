@@ -36,7 +36,6 @@ PAIR_ROOTS = (
     "mcp/DEVELOPMENT.md",
     "mcp/OPTIMIZATION_BENCHMARK.md",
     "mcp/TASK_PLAN_TOOLS.md",
-    "mcp/WORKFLOW_ROUTING.md",
 )
 _PAIR_ROOT_SET = frozenset(PAIR_ROOTS)
 ZH_SUFFIX = "_zh_cn.md"

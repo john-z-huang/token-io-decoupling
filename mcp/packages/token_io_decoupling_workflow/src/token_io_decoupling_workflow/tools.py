@@ -6,9 +6,8 @@ from collections.abc import Callable
 from typing import Any
 
 from token_io_decoupling_core.binding import BindingProvider
-from token_io_decoupling_core.rules import DEFAULT_CONTEXT_TEXT_BUDGET, RuleLoader
+from token_io_decoupling_core.rules import RuleLoader
 from token_io_decoupling_core.workflow_models import CheckpointNode
-from token_io_decoupling_transport.payloads import _RULE_CONTEXT
 from token_io_decoupling_transport.registration import ToolRegistrar
 
 from token_io_decoupling_workflow.capabilities import capability_report
@@ -47,10 +46,6 @@ from token_io_decoupling_workflow.task_plan_payloads import (
     TaskPlanCompletePayload,
     TaskPlanUpdatePayload,
 )
-from token_io_decoupling_workflow.workflow_routing import (
-    WorkflowRouter,
-    WorkflowRoutingPayload,
-)
 
 
 def register_workflow_tools(
@@ -65,26 +60,13 @@ def register_workflow_tools(
     embedded: bool,
     require_codex_context: bool,
     binding_details: Callable[[BindingProvider], dict[str, str]],
-    output_materialization_details: dict[str, str] | None = None,
     serena_memory_service: SerenaMemoryReadService | None = None,
-    output_materializer: OutputMaterializationService | None = None,
 ) -> None:
     memory_reads = serena_memory_service or SerenaMemoryReadService()
     register_serena_memory_tools(registrar, memory_reads)
     effort_selector = ChildEffortSelector()
     context_generator = DecisionContextGenerator(rules=rules)
     delegation_selector = DelegationDecisionSelector(rules)
-    workflow_router = WorkflowRouter(rules, decisions_config)
-
-    def get_rule_context(payload: Any) -> Any:
-        if payload.context_version is None:
-            return rules.load_context(payload.node_id.value, language=payload.language)
-        return rules.load_context_bundle(
-            payload.node_id.value,
-            language=payload.language,
-            fragment_ids=payload.fragment_ids,
-            max_chars=payload.max_chars or DEFAULT_CONTEXT_TEXT_BUDGET,
-        )
 
     registrar.register_no_args(
         "workflow_capabilities",
@@ -97,7 +79,6 @@ def register_workflow_tools(
             task_plan_service=task_plan_service,
             serena_memory_service=memory_reads,
             compliance_service=compliance_service,
-            output_materialization=output_materialization_details,
         ),
     )
     registrar.register(
@@ -119,12 +100,6 @@ def register_workflow_tools(
         enhanced=False,
     )
     registrar.register(
-        "rules_get_context",
-        _RULE_CONTEXT,
-        get_rule_context,
-        enhanced=False,
-    )
-    registrar.register(
         "validate_decoupling_compliance",
         _COMPLIANCE_PREFLIGHT,
         lambda payload: validate_decoupling_compliance(compliance_service, payload.request),
@@ -140,12 +115,6 @@ def register_workflow_tools(
         "workflow_generate_decision_context",
         DecisionContextPayload,
         lambda payload: context_generator.generate(payload.request),
-        enhanced=False,
-    )
-    registrar.register(
-        "decide_decoupling_workflow",
-        WorkflowRoutingPayload,
-        lambda payload: workflow_router.decide(payload.request),
         enhanced=False,
     )
     registrar.register(
@@ -222,6 +191,12 @@ def register_workflow_tools(
         "evaluate_control_checkpoint", _CONTROL_EVALUATE, evaluate_control, enhanced=False
     )
 
+
+def register_output_tool(
+    registrar: ToolRegistrar,
+    provider: BindingProvider,
+    output_materializer: OutputMaterializationService | None,
+) -> None:
     def materialize_output(payload: Any) -> Any:
         if output_materializer is None:
             return {

@@ -89,7 +89,7 @@ def capability_report(
             "provider_not_configured",
             "No trusted request identity provider is configured.",
             "server.default_provider",
-            "Use stateless rule tools, or inject a trusted provider for identity-bound operations.",
+            "Use structural checks, or inject a trusted provider for identity-bound operations.",
         )
     return {
         "subsystem": "token-io-mcp",
@@ -105,7 +105,6 @@ def capability_report(
         "binding_transport": transport if embedded else "unavailable",
         "caller_match": caller_match,
         "api_decisions": api_decisions,
-        "workflow_routing": "available_per_invocation",
         "child_effort_decisions": "available_per_invocation",
         "delegation_decisions": "available_per_invocation",
         "decision_context_generation": "available_per_invocation",
@@ -133,7 +132,7 @@ def capability_report(
                     if not embedded
                     else binding.get("reason_code", "binding_unavailable"),
                     "The standard executable does not establish caller identity or workflow "
-                    "allocations. Stateless rule/navigation tools do not depend on identity; "
+                    "allocations. Stateless checkpoint checks do not depend on identity; "
                     "protected materialization "
                     "requires a trusted per-call binding and assignment provider.",
                     "server.binding_provider",
@@ -148,8 +147,8 @@ def capability_report(
                     "tool_dependencies_not_probed",
                     "Public means no caller-identity binding requirement, not configured or "
                     "authorized. "
-                    "Capability/rule diagnostics, local Memory reads, task plans, "
-                    "candidate compliance, workflow routing and stateless selection/context "
+                    "Capability diagnostics, local Memory reads, task plans, "
+                    "candidate compliance, stateless selection/context "
                     "tools are public. Stateless checkpoint checks validate caller-supplied "
                     "evidence shape and "
                     "current rule hashes; they do not authenticate facts, persist workflow state, "
@@ -157,9 +156,9 @@ def capability_report(
                     "workflow.public_tool_contracts",
                     "Check each tool: Memory requires existing startup-project files; plans "
                     "require an injected backend; compliance requires an operator-configured "
-                    "reader/root/policy. API-backed selection/context and automatic routing "
+                    "reader/root/policy. API-backed selection/context "
                     "require nonblank OPENAI_API_KEY and OPENAI_BASE_URL and per-call outbound "
-                    "authorization; explicit-stage routing is local. Materialization additionally "
+                    "authorization. Materialization additionally "
                     "requires a trusted per-call binding/assignment provider and independent "
                     "operator grant. "
                     "No API or execution-readiness probe was made.",
@@ -227,16 +226,6 @@ def capability_report(
                     "API advice is configured separately from stateless per-invocation checks.",
                     "server.decisions_config.enabled",
                     "No API probe; per-call tools require permission and configuration.",
-                ),
-                "workflow_routing": _detail(
-                    "available",
-                    "stateless_local_or_decisions_advice",
-                    "Explicit stages use local rule context; auto stage selection may use one "
-                    "bounded Decisions choice. The tool never verifies readiness or grants "
-                    "authority.",
-                    "workflow.decide_decoupling_workflow",
-                    "Inspect the returned route, module, facts, and rule hashes; follow the "
-                    "current route owners and capability gates.",
                 ),
             },
             "runtime": {
