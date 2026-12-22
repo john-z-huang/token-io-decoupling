@@ -1,144 +1,126 @@
-# Repository instructions
+# 仓库指令
 
-Multilingual documentation requirements are maintained in [`MULTI_LINGUAL.md`](MULTI_LINGUAL.md).
+## 文档语言
 
-Any Agent or contributor that creates, edits, renames, moves, or deletes documentation in this repository must load and follow that file before making documentation changes.
+仓库文档和 Skill 元数据中的简短说明统一使用简体中文。代码标识符和外部资料原名保留原文。不维护其他语言副本、独立语言目录或语言切换链接。
 
-## MCP support and documentation compatibility
+## 项目范围
 
-Develop this repository's MCP Server exclusively for local Codex CLI. Local ChatGPT Work uses it through local Codex CLI. Do not add environment detection, adapters, or compatibility paths for other Code Agents, cloud ChatGPT chats, or remote ChatGPT Work. Those environments may use this server only by installing Codex CLI there and following this project's instructions to install the server for that CLI; they do not become supported direct MCP clients. Codex CLI calls must not include a runtime-environment judgment step. Preserve actual capability, identity, permission, and guard checks. The [MCP directory instructions](mcp/AGENTS.md) own the implementation boundary.
+本仓库只维护[中文 Skill](docs/skills/token-io-decoupling/SKILL.md)。直接在适用的指令文件中写清判断依据、行为、证据和失败处理。使用者只需复制完整的 Skill 目录。不得依赖仓库外的规则查询、计划存储服务或仓库内的维护脚本才能执行指令。维护脚本和测试只负责离线检查文档。
 
-Other Code Agents may use this Skill through its documents without its MCP Server. Continue updating the documentation to maintain compatible instruction descriptions for other Code Agents alongside Codex CLI support. This document compatibility does not expand MCP Server development or client support.
+## 禁止的操作与绝对禁止 Computer Use 的规则
 
-## Codex SDK final-test boundary
+本节是**整个仓库强制执行的约束**，适用于本 Skill 的每次执行、所有运行环境、父 Agent、子 Agent、已委派任务、恢复分支及工具适配层。
 
-- Codex SDK is permitted only in testing. Keep `openai-codex` in the separate test dependency group; never use it in production code, MCP tools, implementation, or general Agent orchestration.
-- Complete all other applicable tests and required checks first. Only after they pass, build the current changes and install or update the tool with `uv tool`; then use Codex SDK to launch a **new Codex CLI instance** configured to load that installed MCP Server. Do not reuse an existing instance or assume it dynamically reloads MCP updates.
-- This instance exists only to compensate for the current session's inability to dynamically load the updated MCP Server. Limit it to simple, read-only inspection: executable version, MCP tool discovery, capability inspection, and bounded rule lookups. Prohibit complex tasks, code or documentation changes, debugging or planning assignments, delegation, mutations, arbitrary shell commands, and model turns.
-- Explicitly reuse nonblank process `OPENAI_API_KEY` and `OPENAI_BASE_URL`, fix model `gpt-6-luna` and reasoning effort `medium`, and verify effective settings. Do not substitute credentials, endpoints, saved login, models, or effort; never print or persist credential values. Isolate the test configuration and do not modify the user's existing Codex configuration.
-- Use the ordered final-check entry point in the [MCP development guide](mcp/DEVELOPMENT.md). If a prerequisite, installation, or inspection fails, stop that sequence and report the failed stage; do not bypass it or expand the new instance's task.
+- **本节是黑名单，不是白名单。** 当前 Agent Session 实际暴露且已获授权的工具、API、命令、MCP Server 及其他能力，除本节明确列为禁止者外均可使用。运行环境后续新增的能力默认允许；不得因为某项操作未被列出就推断其被禁止。
+- **绝对禁止 Computer Use。** 不得通过图形界面交互控制计算机、浏览器或桌面应用，包括以操纵控件为目的的截图定位、鼠标／键盘模拟、点击、辅助功能 API、窗口自动化、远程桌面控制或 GUI 脚本。即使把此类操作包装为 API、HTTP 请求、CLI、MCP Server、Skill、辅助程序或其他 Agent 调用，也不因此获得许可。
+- **必须立即停止：**一旦分析确认某个必需步骤需要借助被禁止的操作，就必须立刻停止本 Skill 当前任务。不得尝试该步骤、委派他人执行、静默跳过、改用被禁止操作的包装工具，或继续后续步骤。必须立即向用户反馈具体阻塞步骤、它为何被禁止、为何不存在获准的替代方式，以及尚未完成的工作。**不存在任何豁免情况**：用户批准、宿主暴露 Computer Use、或声称某个必需步骤中的 GUI 操作只是一项可选优化，都不能解除禁令。只有实际可用且已获授权的非 Computer Use 路线才能采用，不得假设未暴露或尚未证实的替代路径存在。
 
-## Forbidden Skill operations and absolute Computer Use stop rule
+## 文档归属与原子化
 
-This is a mandatory repository-wide constraint for **every execution of this Skill**, across all runtime providers, parent Agents, child Agents, delegated tasks, recovery paths, and tool adapters.
+- 每个受维护的 Markdown 文档必须只有一个清晰、可复用的责任。文件名、标题、开头的归属声明、章节和链接必须描述同一个责任。
+- 如果文档组合了可独立复用的概念，必须拆成独立的简体中文文档。不能为了少建文件而保留复杂的反向概念组合。
+- 拆分后不得残留重复的旧章节或旧尾部。原文档只能保留其声明的 owner 责任，被移动的内容只能归属于新 owner。
+- Layer-01 文档负责基础概念；Layer-02 文档负责检查点动作和证据；Layer-03 文档负责当前任务的适用性和决策分支；Layer-04 文档负责将低层 owner 组合成完整可执行路线。每层仅承担自身职责，不重新定义低层策略。
+- 路线组合文档可以排序 owner，并复述其操作检查和所需证据，但不能成为模式门禁、委派生命周期、运行环境能力、修复执行、验证独立性/报告/epoch 或其他低层概念的第二个 owner。
+- 新 owner 文件及其组合入口必须在同一变更集中更新。保持原有约束强度和动作要求。
 
-- **This section is a blacklist, not an allowlist.** Every tool, API, command, MCP server, or other capability exposed to and authorized for the current Agent Session is permitted unless it is named here as forbidden. A capability a runtime adds later is permitted by default; never infer a prohibition from the fact that an operation is not listed.
-- **Computer Use is categorically forbidden.** Never control a computer, browser, or desktop app by interacting with its graphical interface, including screenshots used to locate controls, mouse/keyboard simulation, clicking, accessibility APIs, window automation, remote-desktop control, or GUI scripting. Routing such interaction through an API, HTTP request, CLI, MCP server, Skill, helper process, or another Agent does **not** make it permitted.
-- **Mandatory immediate stop:** As soon as analysis establishes that a necessary step requires a forbidden operation, immediately stop this Skill's task. Do not attempt that step, delegate it, silently skip it, substitute a forbidden wrapper, or continue to later steps. Report the exact blocked step, why it is forbidden and why no permitted alternative exists, and what work remains incomplete to the user. There are **no exemptions**, including a user's approval, a host exposing Computer Use, or a claim that the GUI interaction is only an optional optimization for a required step. An actually available and authorized non-Computer-Use route may be used instead; an unexposed or speculative route may not be assumed.
+## Skill 开发外部来源索引
 
-## MCP Server tool development principles
+- [外部参考资料](docs/EXTERNAL_REFERENCES.md)是本 Skill 的开发期来源索引。只有在开发或维护本 Skill 指令时才读取或写入该索引；Code Agent 使用本 Skill 执行普通 Coding 工作时不得读取或写入它。
+- Skill 开发过程中，若外部网络资料用于某个具体 Related document，应将来源名称、准确 URL、目标文档和开发用途登记到索引。仅在开发或更新本 Skill 指令时把这些链接作为参考资料；索引不得成为执行依赖。
+- 不得把索引加入 `SKILL.md`、Coding 工作流、路线检查清单或其他运行时执行步骤。Code Agent 的运行指令必须清晰可执行，且无需加载该索引。
 
-These are normative development requirements for MCP Server tools. They do not assert that the current implementation already enforces them.
+## Layer-01 三模块结构
 
-- Design tools to reduce Code Agent token I/O by moving token-heavy analysis, transformation, or generation into OpenAI API requests issued inside the MCP tool. The caller supplies the necessary verified code facts and tool arguments, then judges the returned result.
-- Make tool-side instructions detailed, concrete, and accurate. State the objective, permitted fact and source boundaries, constraints, evaluation criteria, how to handle missing or uncertain facts, and an explicit bounded output contract. For Decisions API requests in particular, the Code Agent supplied inputs, the decision background sent to the API, and the description of each concrete decision branch must all be sufficiently accurate and specific. Do not use empty, ambiguity-prone short, abstract, or vague prompts.
-- Provide sufficiently detailed, accurate Agent-facing descriptions for each MCP Server and every Tool in actual MCP metadata: server description and discovery/initialize instructions and each `tools/list` description. Describe the server's purpose, profile/role, capability limits, and starting workflow. For each Tool, explain its purpose and when to use it, the payload envelope and key field meanings/enums/defaults, prerequisites and bound identity/permissions, returned data and how to interpret it, side effects or possible API requests, revision/idempotency requirements where applicable, and likely failures with recovery steps. Keep descriptions bounded and useful, not generic placeholders; do not claim unsupported capabilities. Input-schema field descriptions may supplement tool descriptions, but README text or internal comments alone do not satisfy this requirement.
-- Keep results compact enough for the caller to review and judge. Do not claim measured token savings unless they have actually been measured.
-- Every OpenAI API request issued by this MCP Server or its tools must read both `OPENAI_API_KEY` and `OPENAI_BASE_URL` from the local process environment and explicitly use them. If either value is missing or blank, fail clearly before any network request. Never rely on an implicit/default endpoint or hardcoded fallback, and never expose the API key.
-- MCP-issued API requests may use only the exact API model ID `gpt-6-luna`. Do not use any other model, configurable model override, fallback model, or retry that switches models. These requirements govern MCP-issued requests only; they do not authorize inspecting or changing Agent-session model settings.
+每份现有或新建的 Layer-01 Markdown owner ，在开头的责任声明之后必须恰好包含以下三个顶层内容章节，且顺序固定：
 
-## Documentation ownership and atomicity
+1. `## 通用规范`：与厂商无关的要求和该概念原有的子主题。
+2. `## Codex CLI / ChatGPT Desktop 特别优化指令`：仅写该概念适用的 Codex 或 ChatGPT Desktop 指令。
+3. `## Claude Code CLI / Claude Desktop 特别优化指令`：仅写该概念适用的 Claude Code 或 Claude Desktop 指令。
 
-- Every maintained Markdown document must have one clear, reusable responsibility. Its filename, title, opening ownership statement, sections, and links must describe the same responsibility.
-- If a document combines independently reusable concepts, split it into separate English and `_zh_cn.md` owner pairs. Do not preserve a complex reverse-concept combination merely to avoid creating files.
-- Do not leave duplicated former sections or an old tail after a split. The original document must retain only its declared owner responsibility; moved content belongs only to the new owner.
-- Layer-01 documents own fundamental concepts; Layer-02 documents own checkpoint actions and evidence; Layer-03 documents own task-specific applicability and decision branches; Layer-04 documents compose lower-layer owners into complete executable routes. Each layer keeps its own responsibility and does not redefine lower-layer policy.
-- A route-composition document may order owners and restate their operational checks and required evidence; it must not become a second owner for mode gates, delegation lifecycle, environment capability rules, repair execution, verification independence/reporting/epochs, or other lower-layer concepts.
-- New owner files and any composition entries that consume them must be updated in the same change set. Keep English and Simplified Chinese files semantically mirrored with equivalent constraints and action strength.
+概念子主题放在三个章节下，使用三级标题。对于 ChatGPT Desktop 和 Claude Desktop，面向 Agent 的指令只能调用当前 Agent Session 实际暴露且已获授权的工具、命令或 API。即使暴露自动化工具，也绝不得指示 Agent 通过 Computer Use、GUI 截图／点击、模拟鼠标／键盘、辅助功能、窗口自动化或 Shell 驱动的 UI 脚本操作任一桌面应用。产品 UI 控件只能作为能力背景描述；如果必需步骤只能通过 Computer Use 完成，立即按上述仓库级停止规则中止并向用户报告阻塞。此限制由运行环境 owner 和适用厂商章节落实；不得将桌面界面导航写成 Agent 工作流指令。某厂商当前没有该概念的特别优化时，仍保留章节，明确写明目前没有，并要求 Agent 遵循通用规范。三个模块后可以保留独立的 `相关概念` 导航章节。每次修改或新增 Layer-01 文档后运行 `python3 scripts/check-layer-01-sections.py`；缺少、重复、顺序错误或空白模块都不能视为完成。
 
-## Skill development source registry
+## Layer-02 至 Layer-04 厂商无关约束
 
-- The [External References](EXTERNAL_REFERENCES.md) index is a development-only source registry for this Skill. Read or write it only when developing or maintaining this Skill's instructions. A Code Agent using the Skill for ordinary Coding work must not read or write it.
-- When external network material informs a specific Related document during Skill development, add the source name, exact URL, target document, and development purpose to the registry. Consult those links only as reference material while developing or updating this Skill's instructions; do not make the registry an execution dependency.
-- Do not add the registry to `SKILL.md`, Coding workflows, route checklists, or other runtime execution steps. Keep Code Agent runtime instructions explicit and executable without loading the registry.
+- Layer-02 负责厂商无关的检查点动作/证据；Layer-03 负责当前任务的适用性和分支决策；Layer-04 负责厂商无关的完整路线组合。这些层级不得写出模型厂商、Agent 产品、厂商专属模型、工具、参数、命令、配置路径或启动方法，也不得引入厂商专属优化。
+- 所有厂商专属指令都放在适用的 Layer-01 owner 及其 Codex 或 Claude 章节。Layer-02/03/04 可以链接该 owner 并要求通用能力或结果，但不能以示例或括号列表形式重复厂商专属操作。
+- 将厂商细节移出 Layer-02/03/04 时，必须保留该层通用的动作、证据和失败边界，并在同一变更集中更新原文及对应的 Layer-01 厂商章节。
+- 每次修改上述两层都运行 `python3 scripts/check-layer-02-04-provider-neutrality.py`。脚本报告任何厂商或 Agent 产品词时不得完成；不得通过代码块、链接或变形拼写规避检查。
 
-## Layer-01 three-module structure
+## Layer-04 路线完整性
 
-Every existing or new Layer-01 Markdown owner and its Chinese mirror must have these three top-level content sections, exactly once and in this order, after the opening ownership statement:
+- 每份最终 Layer-04 工作流必须有一份主要的编号执行检查清单。先核对 Contract、Environment、能力清单和 Mode 在进入路线前已通过的证据，再依次覆盖该路线实际消费的每个 Layer-02 检查点及 Layer-01 概念，包括通过操作性检查点要求间接涉及的概念。单纯的 `相关概念` 导航链接不构成执行依赖。
+- 对每个实际消费的 owner，在适用步骤链接对应文件，并写明具体确认动作、所需结果或证据，以及失败或不可用时的处理。条件 owner 必须写明触发条件；未触发时要求明确记录 `Not applicable` 原因。不得用裸链接或“应用所有参考文档”等笼统表述代替检查。
+- 顺序必须可执行：路线前门禁；Session/职责和能力边界；有界上下文；决策与规划；切片放行；仅在获授权时创建/派发子代理；实现与控制；当前状态验证；条件修复与重新验证；文档；Git；最终验收。写出适用的返回循环和状态 epoch 变化后的检查，使小模型不会跳过必需边界。
+- 修改路线前，逐一对照所有实际消费的低层 owner 及其通过条件。实际消费的 owner 或其执行要求变化时，在同一变更集中更新检查清单。低层文件仍是权威来源；路线清单只概括并排列其要求，不得发明新策略。
+- 每条完整路线均由七模块有序链组合：Single-Agent 使用 SM01–SM07，Multi-Agent 使用 MM01–MM07，依次覆盖入口就绪、Session 就绪、工作定义、按模式选择的执行模块、验证/修复、文档、交付/验收。每个模块负责其直接消费的低层检查；路线负责跨模块顺序、准确 continuation 位置和 epoch 变化返回循环。模块不得链接或调用同级模块。当模块声明的工作与效果已包含在现有用户授权范围内且模块声明前置条件满足时，可单独进入；不得要求按模块名称另行授权。若模块作为完整路线的一环调用，选择模块不免除路线前置或后续验收；独立模块任务仍由现有授权和模块契约限定。
 
-1. `## General rules` / `## 通用规范`: provider-independent requirements and the concept's existing subtopics.
-2. `## Codex CLI / ChatGPT Desktop optimizations` / `## Codex CLI / ChatGPT Desktop 特别优化指令`: only the applicable Codex or ChatGPT Desktop instructions for this concept.
-3. `## Claude Code CLI / Claude Desktop optimizations` / `## Claude Code CLI / Claude Desktop 特别优化指令`: only the applicable Claude Code or Claude Desktop instructions for this concept.
+## Layer-04 工作流路线图
 
-Keep concept subtopics under these sections as level-three headings. For ChatGPT Desktop and Claude Desktop, Agent-facing instructions may invoke only tools, commands, or APIs actually exposed to and authorized for the current Agent Session. Never direct an Agent to operate either desktop app through Computer Use, GUI screenshots/clicks, simulated mouse/keyboard, accessibility, window automation, or shell-driven UI scripting—even if an automation tool is exposed. A product UI control is descriptive background only; if a required step is available only through Computer Use, apply the repository-wide immediate-stop rule above and report the blocker to the user. Enforce this in the runtime owner and applicable provider sections; do not write UI-navigation steps as Agent workflow instructions. When a provider has no special optimization for this concept, retain its section and state explicitly that there is currently none and that the Agent follows the general rules. Keep `Related concepts` / `相关概念` as a separate navigation section after the three modules. Run `python3 scripts/check-layer-01-sections.py` after every Layer-01 edit or addition; a missing, duplicate, reordered, or empty module is not complete.
+- 每份最终 Single-Agent / Multi-Agent Layer-04 路线，必须在唯一路线顺序检查清单之前恰好包含一个 `## 工作流路线图` 章节和一个 `mermaid` fenced 流程图。流程图是可执行导航与按需加载概念的路线图，**不是**新的政策 owner；清单中的低层 owner 链接仍负责动作、证据和失败边界。
+- 每个编号路线步骤必须对应稳定且有序的流程图节点（Single-Agent 用 `SM01`…`SM07`；Multi-Agent 用 `MM01`…`MM07`）。单代理图不得加入 Child Creation/Dispatch/Lifecycle、Worker Memo 或跨 Worker 交换分支；多代理图由其执行模块负责受门控的角色分配、Bootstrap/任务授权、memo 条件及先于子代理生命周期的 Slice 放行，再组合验证、条件修复和变更 Epoch 重新验证、文档、Git 与验收。
+- 显式画出跳过/`Not applicable`、阻塞及返回路径，不得暗示每个条件概念都必须执行，也不得绕开模式/能力授权或当前状态验证。路线图节点可以概括检查点，但不得重定义低层政策。实际消费的 owner、路线顺序、分支或清单要求变化时，在同一变更集中同步更新**路线图和清单**。
+- 每次修改 Layer-04 路线或本规范时运行 `python3 scripts/check-layer-04-workflow-maps.py`，检查图的存在和位置、编号节点与清单、必需分支/边、模式隔离。此脚本只检查结构，不证明所有政策解释语义等价；仍须人工审阅。
 
-## Layer-02 through Layer-04 provider neutrality
+## Codex 与 Claude Code 工具双向对应
 
-- Layer-02 owns provider-independent checkpoint actions/evidence; Layer-03 owns task-specific applicability and branch decisions; Layer-04 owns provider-independent complete-route composition. None of these layers may name a model vendor, an Agent product, a provider-specific model, tool, parameter, command, configuration path, or launch procedure, or introduce a provider-specific optimization.
-- Put every provider-specific instruction in the applicable Layer-01 owner and its Codex or Claude section. Layer-02, Layer-03, and Layer-04 may link to that owner and require a generic capability or result, but must not restate the provider-specific operation, even as an example or parenthetical list.
-- When moving a provider detail out of Layer-02, Layer-03, or Layer-04, preserve the generic action, evidence, and failure boundary there. Update both language mirrors and the relevant Layer-01 provider sections in the same change set.
-- Run `python3 scripts/check-layer-02-04-provider-neutrality.py` for every change to either layer. Any vendor or Agent-product term reported by the script blocks completion; do not hide the term in code fences, links, or altered spelling to evade the check.
+每个概念的厂商特调和工具对应关系放在该 Layer-01 owner 的对应厂商章节。跨概念的运行环境识别和模型/effort 绑定统一维护在[运行环境与模型厂商支持](docs/skills/token-io-decoupling/references/coding/layer-01-fundamental-concepts/session-runtime/runtime-provider-support.md)中；其他 owner 引用这些绑定，不重复其控制规则。每次依据 Codex 源码中的工具或指令调整本 Skill，必须检查 Claude Code 当前官方文档或实际暴露的运行时控制中是否有对应能力。每次针对 Claude Code 特调，也必须反向检查 Codex 的对应能力。完成双向核对前，不得把任一运行环境的行为当作共用能力。
 
-## Layer-04 route completeness
+每次此类改动都按以下顺序完成：
 
-- Each final Layer-04 workflow must contain one primary numbered execution checklist. Start with evidence that Contract, Environment, capability inventory, and Mode have passed before route entry; then order every Layer-02 checkpoint and Layer-01 concept that the route actually consumes, including concepts reached through operational checkpoint requirements. A `Related concepts` navigation link alone does not make an owner an execution dependency.
-- For every consumed owner, link its same-language file at the step where it applies and state the concrete action to confirm, the required result or evidence, and what to do when it fails or is unavailable. For conditional owners, state the trigger and require an explicit `Not applicable` reason when the trigger is absent. Do not replace a check with a bare link or a collective phrase such as “apply all references.”
-- Make the order executable: pre-route gates; Session/role and capability boundaries; bounded context; Decision and planning; slice release; child creation/dispatch only when authorized; Implementation and Control; current-state Verification; conditional Repair and re-verification; Documentation; Git; final Acceptance. Include the applicable return loop and changed-epoch checks so a smaller model cannot skip a required boundary.
-- Before changing a route, compare its checklist against all operationally consumed lower-layer owners and their pass conditions. Update the checklist and both language mirrors in the same change set whenever a consumed owner or its execution requirement changes. Keep lower-layer files authoritative; route checklists summarize and sequence their requirements without inventing new policy.
-- Compose each complete route from the ordered seven-module chain: SM01–SM07 for Single-Agent or MM01–MM07 for Multi-Agent, covering entry readiness, session readiness, work definition, the mode-specific execution module, verification/repair, documentation, and delivery/acceptance. Each module owns its direct lower-layer checks; the route owns cross-module order, exact continuation position, and changed-epoch return loops. Modules must not link to or invoke sibling modules. Allow single-module entry when its declared work and effects are covered by existing user authorization and its declaration prerequisites are satisfied; do not require separate authorization by module name. When a module is entered as part of a complete route, module selection does not waive route prerequisites or downstream acceptance; a standalone module task remains bounded by existing authorization and its module contract.
+1. 写明来源运行环境的准确工具、指令或控制项，以及 Skill 依赖的行为；保留可核验的源码或官方文档指向，或运行时观察证据。
+2. 找出并核验另一运行环境的对应工具或控制项；若存在，写明具体调用方式、能力限制，以及生命周期或参数行为的差异。
+3. 若不存在对应能力，在另一运行环境的对应部分明确写明“没有”，并指定该 Agent 应使用运行时默认行为、通过现有机制保留等价证据，还是把该特调标记为 `Not applicable`。不得假定功能对等，也不得仅因可选特调缺失而阻断无关工作。
+4. 在同一变更集中更新受影响的 Layer-01 概念 owner 厂商章节；通用结果发生变化时，同步更新工作流检查点和 Layer-04 路线。跨概念的运行环境/模型绑定仍由运行环境 owner 负责，Layer-02/03/04 保持厂商无关；完成文档检查前确认中文指令与实际行为一致。
 
-## Layer-04 workflow maps
+## Markdown 引用与层级方向
 
-- Each final Single-Agent and Multi-Agent Layer-04 route and its Simplified Chinese mirror must have exactly one `## Workflow map` / `## 工作流路线图` section above its sole ordered execution checklist, containing one fenced `mermaid` flowchart. The map is an executable navigation and selective concept-loading guide, **not** a new policy owner; lower-layer references in the checklist remain authoritative for actions, evidence, and failure boundaries.
-- Every numbered route step must correspond to a stable ordered map checkpoint ID (`SM01`…`SM07` for Single-Agent, `MM01`…`MM07` for Multi-Agent). Use equivalent IDs and directed edges in each language mirror, with equivalent conditional decisions. The Single-Agent map excludes child creation, dispatch, child lifecycle, Worker memo, and cross-Worker exchange branches; the Multi-Agent map delegates gated role allocation, Bootstrap/task authorization, memo decisions, and Slice-before-child lifecycle to its execution module, then composes verification, conditional repair and changed-epoch re-verification, documentation, Git, and acceptance.
-- Show explicit skip/`Not applicable`, block, and return paths rather than suggesting that every conditional concept must run. Never draw a shortcut around mode/capability authorization or current-state verification. A map node may summarize a checkpoint but may not redefine the lower-layer owner’s policy. When any consumed owner, route order, branch, or checklist requirement changes, update **both** diagrams and **both** checklists in the same change set.
-- Run `python3 scripts/check-layer-04-workflow-maps.py` on every Layer-04 route or rule change. This script enforces map presence/order, fixed checkpoint identity and checklist sequence, required branches/edges, language-mirror graph equivalence, mode isolation, and CI integration. The structural validator does not prove that translated prose or every policy interpretation is semantically equivalent; review those manually as well.
+- 各层与分类的范围说明和目录导航统一放在 `README.md`。每份首页列出直属正文和子分类首页，第四层首页直接列出完整路线及可复用模块。每个导航目标只列一次。
+- 文档引用必须使用真实的相对 Markdown 链接。不得用 HTML、裸路径或反引号伪链接替换有效 Markdown 链接来规避校验。
+- 应鼓励合法的 Markdown 引用。验证器只应拒绝不存在或违反层级方向的引用，不得重新引入“禁止所有合法 Markdown 链接”的宽泛规则。
+- 每份文档使用无语言后缀的标准路径。有相关概念时，在文末提供相对 Markdown 链接。
+- 遵循当前 `scripts/check-doc-layer-links.py` 的方向规则：普通 Layer-01 引用指向 Layer-01；普通 Layer-02 引用指向 `references/` 或 Layer-01；普通 Layer-03 引用指向共享协议、Layer-01 或 Layer-02；普通 Layer-04 可额外引用 Layer-03。不得用链接格式绕过这些规则。
+- 每个本地 Markdown 目标都必须存在，且链接必须指向当前 owner 文件名，不能继续使用拆分前的旧文件名。
+- Layer-03 检查点 owner 只描述语义前置条件、输入、结果和失败边界，不依赖具体 Layer-04 路线坐标。编号映射由 Layer-04 调用方维护；所有 Layer-03 Markdown 内容均须遵守此规则，包括正文、行内代码、围栏代码块和导航文档。
 
-## Codex and Claude Code tool parity
+## Worktree 与子代理文档工作流
 
-Keep each concept's provider-specific optimization and tool correspondence in that Layer-01 owner's provider section. Keep only cross-cutting runtime identification and model/effort bindings in the single [Runtime and Model Provider Support](docs/skill/references/coding/layer-01-fundamental-concepts/session-runtime/runtime-provider-support.md) owner and its Chinese mirror; other owners link to those bindings instead of repeating them. Whenever a change tunes this Skill for a tool or instruction found in Codex source, inspect the corresponding Claude Code capability in its current official documentation or exposed runtime controls. Whenever a change tunes this Skill for Claude Code, perform the same check for Codex. Do this before treating either runtime's behavior as shared.
+- 文档原子化或重构任务在要求使用 worktree 时，必须使用隔离 worktree。子代理不得修改主工作区。
+- 按小范围文档切片工作。子代理先只读取指定 worktree 文件并返回分析；主代理审查边界后发送最终修改指令；子代理再只修改获准切片。
+- 子代理必须遵循最小读取原则：不得频繁全量扫描文档，也不得读取主工作区中没有改动的 Skill 文档。只读取当前 worktree 中完成该切片所需的文件及其直接链接目标。
+- 每个获准切片完成后，主代理必须在本地提交前检查文件名、责任边界、中文正文和链接。提交保持小范围并使用中文提交信息。除非明确要求，不得推送到 GitHub。
+- 批次准备最终验收时，使用独立的只读校验 agent。它不得修复、暂存、提交或推送，只报告文件名/内容不一致、关系违规、旧 owner 名称和断链。
+- 保留无关用户修改，不得暂存仓库生成或既有未跟踪状态（例如 `.serena/`），除非明确要求。
 
-For each such change, complete this sequence in both language mirrors:
+## Skill 迭代清晰度审阅指令
 
-1. Name the source runtime's exact tool, instruction, or control and the behavior the Skill relies on; retain a verifiable source-code or official-documentation pointer, or a runtime observation.
-2. Identify and verify the other runtime's corresponding tool or control. When it exists, specify its concrete invocation, capability limits, and any different lifecycle or parameter behavior.
-3. When no corresponding capability exists, explicitly say so in the other runtime's section and state whether its Agent must use the runtime default, maintain equivalent evidence through an available mechanism, or mark that optimization `Not applicable`. Do not imply feature parity or block unrelated work solely because an optional optimization is absent.
-4. Update the affected Layer-01 concept owner's provider sections and, when their generic outcomes change, the workflow checkpoints and Layer-03 decision nodes and Layer-04 route checks in the same change set. Keep cross-cutting runtime/model bindings in the runtime owner, keep Layer-02/03/04 provider-neutral, and confirm the English and Chinese instructions remain equivalent before completing the documentation checks.
+当根指令明确要求进行 Skill 文档的迭代清晰度审阅时，在新的隔离 Git worktree 中使用以下可复用顺序：
 
-## Markdown references and layer direction
+1. 创建一个低推理强度的子 Agent，只向它分配指定的 Skill worktree。子 Agent 首轮只读取当前 worktree 的 Skill 入口、工作流以及审阅所需的直接 reference，不修改文件。
+2. 要求子 Agent 反馈有证据支持的歧义、矛盾、缺失的执行边界或令人困惑的段落，并给出准确文件路径、标题、后果和最小修复方向。子 Agent 不得递归创建代理，也不得联系无关 Session。
+3. 主 Agent 审核反馈，形成 Semantic Contract 和一个窄范围的获批准文档切片，然后明确派发路径、允许的修改、返回条件和未发布边界。子 Agent 只能修改该切片，并返回修改路径、diff 摘要、检查结果和剩余不确定性。
+4. 主 Agent 按 Contract、ownership 边界、中文正文、链接和范围审核子 Agent 的结果。如果未通过，不得提交；只发送窄范围修复指令并继续复审。如果通过，要求子 Agent 运行适用的文档检查，只暂存获批准文件，并使用中文提交信息创建一个本地 commit。除非根指令另行授权，不得推送到远端。
+5. 每次获批准的提交后，要求子 Agent 重新阅读当前 worktree 中的 Skill 文档，并反馈是否仍有实质性歧义或可执行改进。持续执行“主 Agent 审核 → 子 Agent 修复 → 审核通过 → 提交”循环，直到子 Agent 报告没有剩余的实质性困惑或可执行改进，且主 Agent 独立接受该结论。
+6. 完成时核验最终 worktree、提交范围、中文正文、必需检查和不存在远程影响。保留无关改动；除非明确请求清理，否则保留该 worktree。
 
-- Use real relative Markdown links for document references. Never replace a valid Markdown link with HTML, a bare path, or backticked pseudo-link text to evade validation.
-- Valid Markdown references are encouraged. Validators must reject unresolved, cross-language, or layer-violating references; they must not reintroduce a blanket ban on legitimate Markdown links.
-- Every new or materially processed bilingual owner document should contain a visible language-switch link near the top and a `Related concepts`/`相关概念` section with same-language Markdown links where related owners exist.
-- English documents link to English targets; Simplified Chinese documents link to `_zh_cn.md` targets. Cross-language links are reserved for the visible language switch.
-- Follow the current `scripts/check-doc-layer-links.py` direction rules: ordinary Layer-01 references target Layer-01; ordinary Layer-02 references target `references/` or Layer-01; ordinary Layer-03 references target shared protocols, Layer-01, or Layer-02; ordinary Layer-04 references may additionally target Layer-03. Do not use link formatting to bypass these rules.
-- Every local Markdown target must exist, and links must point to the current owner filename rather than an obsolete pre-split name.
-- Layer-03 checkpoint owners describe semantic prerequisites, inputs, results, and failure boundaries without depending on concrete Layer-04 route coordinates. Keep the numbered mapping in Layer-04 callers; enforce this in all Layer-03 Markdown content, including prose, inline code, fenced blocks, and navigation documents.
+本指令只控制文档审阅循环，不授权无关实现、历史重写、远程操作或超出获批准文档切片的修改。
 
-## Worktree and delegated documentation workflow
+## 必需验证
 
-- For documentation atomicization or restructuring, use an isolated worktree when the task requests worktree development. Do not modify the main worktree from the delegated worker.
-- Work in small document slices. The subagent first reads only the named worktree files and returns an analysis; the parent reviews the boundaries and sends the final edit instruction; the subagent then edits only the approved slice.
-- Subagents must follow minimum-reading scope: do not scan all documents repeatedly, and do not read unchanged Skill documents from the main workspace. Read only the current worktree files needed for the slice and their direct link targets.
-- After each approved slice, the parent reviews filenames, ownership boundaries, mirrors, and links before allowing a local commit. Keep commits small and use Chinese commit messages. Do not push to GitHub unless explicitly requested.
-- Use an independent read-only verification agent when a batch is ready for final review. It must not repair, stage, commit, or push; it reports filename/content mismatches, relationship violations, stale owner names, and broken links.
-- Preserve unrelated user changes and never stage repository-generated or pre-existing untracked state such as `.serena/` unless explicitly requested.
-
-## Iterative Skill clarity-review directive
-
-When the root directive explicitly requests an iterative Skill-document clarity review, use this reusable sequence in a new isolated Git worktree:
-
-1. Create one child Agent with low reasoning effort and assign it only the named Skill worktree. The child first reads the current worktree's Skill entry, workflow, and only the direct reference documents needed for the review; it does not modify files in the first pass.
-2. Require the child to return evidence-backed ambiguities, contradictions, missing execution boundaries, or confusing passages, including exact file paths, headings, consequences, and minimal repair directions. The child must not create recursive agents or contact unrelated Sessions.
-3. The parent reviews the findings, defines a Semantic Contract and one narrow approved document slice, then dispatches explicit paths, allowed mutations, return conditions, and the unreleased boundary. The child edits only that slice and returns the changed paths, diff summary, checks, and any remaining uncertainty.
-4. The parent reviews the child’s proposed result against the Contract, ownership boundaries, English/Chinese mirrors, links, and scope. If the result is not approved, do not commit it; send only a narrow repair instruction and repeat the review. If it is approved, require the child to run the applicable documentation checks, stage only the approved files, and create one local commit with a Chinese commit message. Never push to a remote unless the root directive separately authorizes it.
-5. After every approved commit, require the child to reread the current worktree Skill documents and report whether any material ambiguity or improvement remains. Continue the parent-review/child-repair/approval/commit cycle until the child reports no remaining material confusion or actionable improvement and the parent independently accepts that conclusion.
-6. At completion, verify the final worktree, commit scope, bilingual mirrors, required checks, and absence of remote effects. Preserve unrelated changes and leave the worktree available unless cleanup is explicitly requested.
-
-This directive controls the review loop only; it does not authorize unrelated implementation, history rewriting, remote operations, or changes outside the approved document slices.
-
-## Required validation
-
-Before completing any documentation slice, run all of the following from the repository root:
+每个文档切片完成前，必须从仓库根目录运行：
 
 ```bash
-python3 scripts/check-multilingual-docs.py
+python3 scripts/check-docs.py
+python3 scripts/check-layer-navigation.py
+python3 scripts/check-workflow-checkpoints.py
+python3 scripts/check-context-exchange.py
 python3 scripts/check-doc-layer-links.py
 python3 scripts/check-layer-01-sections.py
 python3 scripts/check-layer-02-04-provider-neutrality.py
 python3 scripts/check-layer-04-workflow-maps.py
-python3 -m unittest discover -s tests -p 'test_check_layer_04_workflow_maps.py'
+python3 -m unittest discover -s tests
 git diff --check
 ```
 
-Also manually review changed local Markdown targets, language mirrors, owner names, and the absence of HTML or pseudo-links. If a validator conflicts with the current documentation rules, update the validator and the affected documentation together; do not bypass the check.
+还必须人工检查已修改的本地 Markdown 目标、中文正文、owner 文件名，以及不存在 HTML 或伪链接。如果验证器与当前文档规则冲突，必须同时更新验证器和受影响文档，不能绕过检查。

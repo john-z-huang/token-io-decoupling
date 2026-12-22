@@ -27,40 +27,31 @@ _PRUNED_DIRECTORY_NAMES = frozenset(
         "venv",
     }
 )
-_PRUNED_RELATIVE_DIRECTORIES = frozenset(
-    {
-        "mcp/rule_sources",
-        "mcp/src/token_io_mcp/_resources",
-    }
-)
 
 
 def discover_markdown(root: Path) -> list[Path]:
     """Return sorted authored Markdown paths, pruning generated and symlink trees.
 
     The returned paths are absolute when ``root`` is absolute and are never
-    followed through directory or file symlinks. The repository's authored
-    Markdown remains in scope, including its MCP developer documentation.
+    followed through directory or file symlinks.
     """
     root = root.absolute()
     if not root.is_dir():
         raise NotADirectoryError(root)
 
     discovered: list[Path] = []
-    for directory, child_directories, filenames in os.walk(root, topdown=True, followlinks=False):
+    for directory, child_directories, filenames in os.walk(
+        root, topdown=True, followlinks=False
+    ):
         current = Path(directory)
         environment_marker = current / "pyvenv.cfg"
         if environment_marker.is_file() and not environment_marker.is_symlink():
             child_directories.clear()
             continue
-        relative = current.relative_to(root).as_posix()
         child_directories[:] = sorted(
             name
             for name in child_directories
-            if name not in _PRUNED_DIRECTORY_NAMES
-            and not (current / name).is_symlink()
-            and (f"{relative}/{name}" if relative != "." else name)
-            not in _PRUNED_RELATIVE_DIRECTORIES
+            if name not in _PRUNED_DIRECTORY_NAMES and not (current / name).is_symlink()
         )
         for filename in filenames:
             if not filename.endswith(".md"):

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Reject provider and Agent-product details in Layer-02 through Layer-04 Markdown."""
 
 from __future__ import annotations
@@ -7,15 +6,22 @@ import argparse
 import re
 from pathlib import Path
 
-
 LAYERS = (
-    Path("docs/skill/references/coding/layer-02-workflow-concepts"),
-    Path("docs/skill/references/coding/layer-03-workflow-checkpoints"),
-    Path("docs/skill/references/coding/layer-04-workflows"),
+    Path(
+        "docs/skills/token-io-decoupling/references/coding/layer-02-workflow-concepts"
+    ),
+    Path(
+        "docs/skills/token-io-decoupling/references/coding/layer-03-workflow-checkpoints"
+    ),
+    Path("docs/skills/token-io-decoupling/references/coding/layer-04-workflows"),
 )
 FORBIDDEN = {
-    "厂商或 Agent 产品": re.compile(r"\b(?:Codex|ChatGPT|OpenAI|Claude|Anthropic)\b", re.IGNORECASE),
-    "厂商专属模型": re.compile(r"\b(?:Sonnet|Haiku|Opus|Luna|GPT(?:-[\w.-]+)?)\b", re.IGNORECASE),
+    "厂商或 Agent 产品": re.compile(
+        r"\b(?:Codex|ChatGPT|OpenAI|Claude|Anthropic)\b", re.IGNORECASE
+    ),
+    "厂商专属模型": re.compile(
+        r"\b(?:Sonnet|Haiku|Opus|Luna|GPT(?:-[\w.-]+)?)\b", re.IGNORECASE
+    ),
     "厂商专属工具": re.compile(
         r"\b(?:MultiAgentV[12]|AskUserQuestion|SendMessage|EnterWorktree|ExitWorktree)\b",
         re.IGNORECASE,
@@ -31,7 +37,9 @@ FORBIDDEN = {
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[1]
+    )
     args = parser.parse_args()
     root = args.root.resolve()
     errors: list[str] = []
@@ -54,15 +62,21 @@ def main() -> int:
                 if (match := pattern.search(relative_name))
             ]
             if name_matches:
-                errors.append(f"{path.relative_to(root)}: 文件名包含 {', '.join(name_matches)}")
-            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                errors.append(
+                    f"{path.relative_to(root)}: 文件名包含 {', '.join(name_matches)}"
+                )
+            for number, line in enumerate(
+                path.read_text(encoding="utf-8").splitlines(), 1
+            ):
                 matches = [
                     f"{category} `{match.group()}`"
                     for category, pattern in FORBIDDEN.items()
                     if (match := pattern.search(line))
                 ]
                 if matches:
-                    errors.append(f"{path.relative_to(root)}:{number}: {', '.join(matches)}")
+                    errors.append(
+                        f"{path.relative_to(root)}:{number}: {', '.join(matches)}"
+                    )
 
     if errors:
         print("Layer-02/03/04 厂商无关检查未通过；将特调移至对应的 Layer-01 厂商章节:")

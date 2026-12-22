@@ -1,16 +1,8 @@
 .token-io-decoupling
 .serena
-
-# VS Code IDE Config files
 .vscode
 
-# MCP Tools temp files
-mcp/.venv/
-mcp/.cache/
-mcp/dist/
-mcp/.pytest_cache/
-mcp/.ruff_cache/
-mcp/.ty_cache/
-
-# Python Project Cache files
-__pycache__
+# 本地文档检查的缓存
+__pycache__/
+.pytest_cache/
+.ruff_cache/
